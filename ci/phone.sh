@@ -70,6 +70,8 @@ if [ -n "$RELEASE" ]; then
   B="$ANDROID_HOME/build-tools/36.0.0"; T=$(mktemp -d)
   keytool -genkeypair -keystore "$T/k.p12" -storetype PKCS12 -storepass throwaway -alias k -keyalg RSA -keysize 2048 -dname CN=Throwaway -validity 2 2>/dev/null
   "$B/apksigner" sign --ks "$T/k.p12" --ks-pass pass:throwaway --out "$T/release.apk" "$RELEASE" || BAD=$((BAD + 1))
+  # After a restart the system is read-only again.
+  timeout 30 "${A[@]}" root; sleep 3; timeout 60 "${A[@]}" remount
   timeout 60 "${A[@]}" push "$T/release.apk" /product/priv-app/Shade/Shade.apk; rm -rf "$T"
   sh "chmod 644 /product/priv-app/Shade/Shade.apk; touch -d @2055000000 /product/priv-app/Shade; rm -rf /data/system/package_cache"
   timeout 30 "${A[@]}" reboot; sleep 25; up 45
