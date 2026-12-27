@@ -3,6 +3,8 @@
 ## 0.1.0-dev, in development
 - First version: notifications in groups, answers, bring back later, music, five buttons with the brightness, and a page with all buttons.
 
+- The checks keep the release version without a signature, so that it can be signed with Shade's own key.
+
 | Document control | Value |
 | --- | --- |
 | Status | In development |
