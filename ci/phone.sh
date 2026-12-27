@@ -2,7 +2,7 @@
 # Puts Shade into the system of an Android 17 emulator and uses it. Never runs on a real phone.
 # SPDX-License-Identifier: Apache-2.0
 set -u
-APK="$1"; OUT=screens; mkdir -p "$OUT"; exec > >(tee "$OUT/log.txt") 2>&1
+APK="$1"; RELEASE="${2:-}"; OUT=screens; mkdir -p "$OUT"; exec > >(tee "$OUT/log.txt") 2>&1
 K=com.goreecloud.shade; BAD=0
 export ANDROID_AVD_HOME="$PWD/avd"; mkdir -p "$ANDROID_AVD_HOME"
 S="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-37.0;default;x86_64"
@@ -65,6 +65,22 @@ before=$(alive); sh kill -9 "$before"; sleep 15; after=$(alive)
 ok "after a crash it starts again" "$([ -n "$after" ] && [ "$after" != "$before" ] && echo yes)" yes; pull; sleep 3; ok "and opens again" "$(windows)" 1; sh input keyevent BACK; sleep 1
 sh "settings put secure enabled_accessibility_services ''"; sleep 5
 ok "switched off, Android's shade is back" "$(android_off)" 0; sh cmd statusbar expand-notifications; cap 12-switched-off 3
+if [ -n "$RELEASE" ]; then
+  # The small release version, signed with a key that is thrown away. Code that was left out by mistake shows here.
+  B="$ANDROID_HOME/build-tools/36.0.0"; T=$(mktemp -d)
+  keytool -genkeypair -keystore "$T/k.p12" -storetype PKCS12 -storepass throwaway -alias k -keyalg RSA -keysize 2048 -dname CN=Throwaway -validity 2 2>/dev/null
+  "$B/apksigner" sign --ks "$T/k.p12" --ks-pass pass:throwaway --out "$T/release.apk" "$RELEASE" || BAD=$((BAD + 1))
+  timeout 60 "${A[@]}" push "$T/release.apk" /product/priv-app/Shade/Shade.apk; rm -rf "$T"
+  sh "chmod 644 /product/priv-app/Shade/Shade.apk; touch -d @2055000000 /product/priv-app/Shade; rm -rf /data/system/package_cache"
+  timeout 30 "${A[@]}" reboot; sleep 25; up 45
+  echo "permission lists are enforced: $(sh getprop ro.control_privapp_permissions)"
+  sh "input keyevent WAKEUP; wm dismiss-keyguard; settings put global hide_error_dialogs 1"
+  ok "the release version is installed" "$(sh dumpsys package $K | grep -c DEBUGGABLE)" 0
+  ok "with every system permission" "$(sh dumpsys package $K | sed -n '/install permissions:/,/User 0/p' | grep -c 'granted=false')" 0
+  sh "settings put secure enabled_accessibility_services $K/$K.ShadeService; settings put secure accessibility_enabled 1; cmd notification allow_listener $K/$K.NotificationReader"; sleep 12
+  sh "cmd notification post -S bigtext -t 'Made-up shop' b 'Your order is on its way.'" >/dev/null; sleep 3
+  pull; ok "the release version opens" "$(sleep 3; windows)" 1; cap 13-release 1; sh input tap 540 2020; cap 14-release-buttons 2; sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 2; ok "and closes" "$(windows)" 0
+fi
 timeout 60 "${A[@]}" logcat -d | grep -iE 'hiddenapi.*InputMethodManager' | head -3 | cut -c1-200
 timeout 60 "${A[@]}" logcat -d -s Shade ShadeTest AndroidRuntime | tail -60 | cut -c1-220
 ok "no crash of its own" "$(timeout 60 "${A[@]}" logcat -d -b crash | grep -c "Process: $K")" 0
