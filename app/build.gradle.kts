@@ -34,5 +34,6 @@ dependencies {
     implementation("com.goreecloud.ui:gc-ui-compose:1.3.0")
     implementation("androidx.activity:activity-compose:1.12.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    constraints { implementation("androidx.profileinstaller:profileinstaller:1.4.1") { because("The checksum of this version was checked") } }
     testImplementation("junit:junit:4.13.2")
 }
