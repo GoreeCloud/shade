@@ -13,11 +13,12 @@ A notification shade sees private messages and can change the phone. That is why
 6. When Shade stops, Android's own shade comes back.
 
 ## System permissions
-Shade is a part of the system and holds seven permissions that a normal app cannot get. They are listed in [one file](system/privapp-permissions-com.goreecloud.shade.xml), and a check compares it with the app.
+Shade is a part of the system and holds eight permissions that a normal app cannot get. They are listed in [one file](system/privapp-permissions-com.goreecloud.shade.xml), and a check compares it with the app.
 
 | Permission | Why |
 | --- | --- |
 | STATUS_BAR | Switches Android's shade off while Shade runs |
+| DUMP | Asks Android whether the page behind the status bar is light and whether an app fills the screen. It would also open other reports of Android. Shade asks only for this one and keeps only these two answers |
 | BLUETOOTH_PRIVILEGED | The Bluetooth button |
 | MODIFY_PHONE_STATE, READ_PRIVILEGED_PHONE_STATE | The mobile data button |
 | WRITE_SECURE_SETTINGS, MODIFY_DAY_NIGHT_MODE | The dark theme button |

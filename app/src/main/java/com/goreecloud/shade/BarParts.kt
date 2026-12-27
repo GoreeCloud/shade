@@ -61,5 +61,5 @@ internal fun ends(width: Int, holes: List<IntRange>, least: Int, gap: Int): Pair
     return start to end
 }
 
-/** The hole in the middle in the middle, null when there is none. */
+/** The hole in the middle, null when there is none. */
 internal fun middleHole(width: Int, holes: List<IntRange>): IntRange? = holes.firstOrNull { (it.first + it.last) / 2 in width / 3..width * 2 / 3 }

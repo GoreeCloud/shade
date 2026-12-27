@@ -58,6 +58,7 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watch: Job? = null
     private var look: Job? = null
+    private var unlocking: Job? = null
     private var shown: View? = null
     /** False while the shade is on its way out. The window goes away after the movement. */
     private val open = mutableStateOf(false)
@@ -83,7 +84,11 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != Intent.ACTION_SCREEN_ON && intent.action != Intent.ACTION_USER_PRESENT) remove()
-            if (intent.action != Intent.ACTION_CLOSE_SYSTEM_DIALOGS) follow()
+            if (intent.action == Intent.ACTION_CLOSE_SYSTEM_DIALOGS) return
+            follow()
+            // Android says that the person is there a moment before the lock is really gone, so one look is not enough.
+            unlocking?.cancel()
+            if (intent.action != Intent.ACTION_SCREEN_OFF) unlocking = scope.launch { while (edge == null) { delay(300); follow() } }
         }
     }
 
@@ -96,7 +101,7 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         if (!ours) { edge?.let { runCatching { windows.removeView(it) } }; edge = null }
         if (edge != null && watch == null) watch = scope.launch {
             // Slow on purpose: new pages, notifications and calls are noticed at once in other ways.
-            while (true) { readBehind(); readBar(); delay(1500) }
+            while (true) { readHoles(); readBehind(); readBar(); delay(1500) }
         }
         if (edge == null) { watch?.cancel(); watch = null; look?.cancel(); bar.value = BarState() }
     }

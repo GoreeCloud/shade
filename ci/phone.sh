@@ -85,7 +85,7 @@ print("dark letters" if min(sums) < 60 and max(sums) > 220 and sorted(sums)[len(
 P
 }
 cap 19-hole-in-the-middle 1; live call; cap 19-call-beside-the-hole 1; live none
-sh "cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.noCutout"; sleep 6
+sh "cmd overlay list | grep -i cutout"; sh "cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.noCutout"; sleep 6
 page light; ok "dark letters on a light page" "$(top 20-light)" "dark letters"
 page dark; ok "light letters on a dark page" "$(top 21-dark)" "light letters"
 page full; ok "the bar is away when an app fills the screen" "$(top 22-full)" nothing
