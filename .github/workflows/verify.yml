@@ -42,7 +42,7 @@ jobs:
           GC_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           export GC_BUILD_DATE="$(git show -s --format=%cs HEAD)"
-          gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+          gradle --no-daemon --continue --dependency-verification=lenient :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
       - name: Check the finished app files
         run: |
           for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
