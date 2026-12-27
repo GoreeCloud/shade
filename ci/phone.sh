@@ -65,6 +65,7 @@ before=$(alive); sh kill -9 "$before"; sleep 15; after=$(alive)
 ok "after a crash it starts again" "$([ -n "$after" ] && [ "$after" != "$before" ] && echo yes)" yes; pull; sleep 3; ok "and opens again" "$(windows)" 1; sh input keyevent BACK; sleep 1
 sh "settings put secure enabled_accessibility_services ''"; sleep 5
 ok "switched off, Android's shade is back" "$(android_off)" 0; sh cmd statusbar expand-notifications; cap 12-switched-off 3
+timeout 60 "${A[@]}" logcat -d | grep -iE 'hiddenapi.*InputMethodManager' | head -3 | cut -c1-200
 timeout 60 "${A[@]}" logcat -d -s Shade ShadeTest AndroidRuntime | tail -60 | cut -c1-220
 ok "no crash of its own" "$(timeout 60 "${A[@]}" logcat -d -b crash | grep -c "Process: $K")" 0
 timeout 60 "${A[@]}" logcat -d -b events | grep am_anr | cut -c1-140

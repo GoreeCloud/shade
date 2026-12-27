@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.goreecloud.shade
 
+import android.content.Context
 import android.provider.Settings
 import android.text.format.DateFormat
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -450,6 +452,12 @@ internal fun Bar(value: Float, name: String, back: Color, fill: Color, modifier:
 
 // ---- Sheets ----
 
+/** Android does not tell a window of this kind how high the keyboard is, so Shade asks. Zero when it is closed or not known. */
+private fun keyboardHeight(context: Context): Int = runCatching {
+    val keyboard = context.getSystemService(InputMethodManager::class.java)
+    keyboard.javaClass.getMethod("getInputMethodWindowVisibleHeight").invoke(keyboard) as Int
+}.getOrDefault(0).coerceAtLeast(0)
+
 @Composable
 private fun BoxScope.SheetHost(sheet: Sheet, hide: () -> Unit, close: () -> Unit) {
     val entries by NotificationReader.entries.collectAsStateWithLifecycle()
@@ -459,10 +467,12 @@ private fun BoxScope.SheetHost(sheet: Sheet, hide: () -> Unit, close: () -> Unit
     if (entry == null) { LaunchedEffect(Unit) { close() }; return }
     val c = LocalDusk.current
     val word = stringResource(R.string.close)
+    val context = LocalContext.current
+    val keyboard by produceState(0) { while (sheet is Sheet.Answer) { value = keyboardHeight(context); delay(80) } }
     Box(Modifier.matchParentSize().background(Color(0x6B140C40)).clickable(interactionSource = null, indication = null, onClickLabel = word, onClick = close))
     Column(
         Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(c.page).pointerInput(Unit) { detectDragGestures { _, _ -> } }
-            .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp, 14.dp, 20.dp, 18.dp),
+            .then(if (keyboard > 0) Modifier.padding(bottom = with(LocalDensity.current) { keyboard.toDp() }) else Modifier.navigationBarsPadding()).verticalScroll(rememberScrollState()).padding(20.dp, 14.dp, 20.dp, 18.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp).size(40.dp, 4.dp).background(c.soft, CircleShape))
         when (sheet) { is Sheet.Answer -> Answer(entry, close); is Sheet.Later -> Later(entry, close) }
