@@ -37,6 +37,8 @@ missing=$(sh dumpsys package $K | sed -n '/install permissions:/,/User 0/p' | gr
 sh "pm grant $K android.permission.BLUETOOTH_CONNECT; pm grant $K android.permission.POST_NOTIFICATIONS; appops set $K WRITE_SETTINGS allow"
 sh "settings put secure enabled_accessibility_services $K/$K.ShadeService; settings put secure accessibility_enabled 1"; sleep 12
 ok "Android's own shade is switched off" "$([ "$(android_off)" -gt 0 ] && echo yes)" yes
+hidden() { sh dumpsys statusbar | grep "pkg=$K" | grep -oE 'what1=0x[0-9A-Fa-f]+' | head -1 | tr 'A-F' 'a-f'; }
+ok "and Android's own bar too" "$(hidden)" what1=0x4930000
 pull; cap 01-no-access 3; sh input keyevent BACK; sleep 1
 sh "cmd notification allow_listener $K/$K.NotificationReader"; sleep 3
 pull; cap 02-empty 3; ok "one pull opens the shade" "$(windows)" 1
@@ -61,11 +63,46 @@ sh input tap 661 1184; sleep 4; ok "the dark button works" "$(dark)" yes; cap 09
 sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 2
 sh "input keyevent HOME"; ok "it is closed at home" "$(windows)" 0
 sh "settings put system font_scale 2.0"; sleep 4; pull; cap 10-large-letters 3; sh input tap 540 2020; cap 11-large-buttons 2; sh input keyevent HOME; sleep 2; sh "settings put system font_scale 1.0"; sleep 3
-sh "am broadcast -n $K/.Samples --ez clear true" >/dev/null
+# ---- The status bar ----
+page() { sh am start -n "$K/.SamplePage" --activity-clear-task --es kind "$1" >/dev/null; sleep 4; }
+live() { sh "am broadcast -n $K/.Samples --es live $1" >/dev/null; sleep 2; }
+light() { sh settings get system screen_brightness | tr -d '\r'; }
+top() { timeout 60 "${A[@]}" exec-out screencap -p > "$OUT/$1.png"; python3 - "$OUT/$1.png" <<'P'
+import struct, sys, zlib
+d = open(sys.argv[1], "rb").read(); w, h = struct.unpack(">II", d[16:24]); i, z = 8, b""
+while i < len(d):
+    n = struct.unpack(">I", d[i:i+4])[0]; z += d[i+8:i+8+n] if d[i+4:i+8] == b"IDAT" else b""; i += n + 12
+r = zlib.decompress(z); s = w * 4 + 1; b = bytearray(s - 1); sums = []
+for y in range(110):
+    f, q = r[y*s], bytearray(r[y*s+1:(y+1)*s])
+    for x in range(s - 1):
+        a = q[x-4] if x > 3 else 0; u = b[x]; c = b[x-4] if x > 3 else 0
+        if f == 4: p = a + u - c; e = min((abs(p-a), 0, a), (abs(p-u), 1, u), (abs(p-c), 2, c))[2]
+        else: e = (0, a, u, (a + u) // 2)[f]
+        q[x] = (q[x] + e) & 255
+    b = q; sums += [sum(q[x*4:x*4+3]) // 3 for x in range(0, w)]
+print("dark letters" if min(sums) < 60 and max(sums) > 220 and sorted(sums)[len(sums)//2] > 200 else "light letters" if max(sums) > 220 and sorted(sums)[len(sums)//2] < 60 else "nothing")
+P
+}
+page light; ok "dark letters on a light page" "$(top 20-light)" "dark letters"
+page dark; ok "light letters on a dark page" "$(top 21-dark)" "light letters"
+page full; ok "the bar is away when an app fills the screen" "$(top 22-full)" nothing
+pull; sleep 2; ok "the shade still opens there" "$(windows)" 1; sh input keyevent BACK; sleep 2
+page dark; for l in call trouble timer; do live $l; cap 23-$l 1; done; live none; cap 24-music 1
+sh "am broadcast -n $K/.Samples --ez clear true" >/dev/null; sleep 3
+sh "dumpsys battery set status 2; dumpsys battery set level 72"; sleep 4; cap 25-charging 1; page light
+sh "dumpsys battery unplug; dumpsys battery set status 3; dumpsys battery set level 18"; sleep 4; cap 26-low 1; sh dumpsys battery reset
+sh "cmd notification set_dnd priority"; sleep 3; cap 27-quiet 1; sh "cmd notification set_dnd all"; sleep 1
+was=$(light); sh input swipe 420 40 900 44 500; sleep 1; ok "a slide makes the screen brighter" "$([ "$(light)" -gt "$was" ] && echo yes)" yes; ok "and does not open the shade" "$(windows)" 0
+sh "input swipe 420 40 900 44 3000 & sleep 2; screencap -p /data/local/tmp/s.png; wait"; timeout 30 "${A[@]}" pull /data/local/tmp/s.png "$OUT/28-slide.png" >/dev/null
+sh "settings put system screen_brightness 120; svc power stayon false; input tap 700 40 & sleep 0.15; input tap 700 40"; sleep 3
+ok "two taps lock the phone" "$(sh dumpsys power | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | tr -d '\r' | grep -cE 'Asleep|Dozing')" 1
+sh "input keyevent WAKEUP"; sleep 3; cap 29-lock-screen 1; sh "wm dismiss-keyguard; svc power stayon true"; sleep 4; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
+sh input keyevent HOME; cap 30-home 3
 before=$(alive); sh kill -9 "$before"; sleep 15; after=$(alive)
 ok "after a crash it starts again" "$([ -n "$after" ] && [ "$after" != "$before" ] && echo yes)" yes; pull; sleep 3; ok "and opens again" "$(windows)" 1; sh input keyevent BACK; sleep 1
 sh "settings put secure enabled_accessibility_services ''"; sleep 5
-ok "switched off, Android's shade is back" "$(android_off)" 0; sh cmd statusbar expand-notifications; cap 12-switched-off 3
+ok "switched off, Android's shade is back" "$(android_off)" 0; cap 31-android-bar 2; sh cmd statusbar expand-notifications; cap 12-switched-off 3
 if [ -n "$RELEASE" ]; then
   # The small release version, signed with a key that is thrown away. Code that was left out by mistake shows here.
   B="$ANDROID_HOME/build-tools/36.0.0"; T=$(mktemp -d)

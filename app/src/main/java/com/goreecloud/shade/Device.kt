@@ -54,6 +54,46 @@ internal class Device(private val context: Context) {
     private fun system(name: String, other: Int = 0) = Settings.System.getInt(context.contentResolver, name, other)
     private fun <T> safe(other: T, read: () -> T): T = runCatching(read).getOrDefault(other)
 
+    /** The things that the status bar shows. */
+    fun forBar(): BarState {
+        val networks = context.getSystemService(ConnectivityManager::class.java)
+        val now = safe(null) { networks.getNetworkCapabilities(networks.activeNetwork) }
+        val battery = context.getSystemService(BatteryManager::class.java)
+        val plugged = safe(false) { battery.isCharging }
+        val level = safe(0) { battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) }.coerceIn(0, 100)
+        val notes = NotificationReader.entries.value
+        val music = song()?.takeIf { it.playing }?.let { Live.Music(it.title, it.app) }
+        // To the full minute, so that the bar is not drawn again for every second of difference.
+        val left = safe(-1L) { battery.computeChargeTimeRemaining() }
+        val time = System.currentTimeMillis()
+        val charging = if (plugged) Live.Charging(if (left > 0 && level < 100) (time + left) / 60_000 * 60_000 else null, done = level == 100) else null
+        val live = mostImportant(notes.map { it.note }, notes.associate { it.note.key to it.title.ifEmpty { it.appName } }, music, charging, time)
+        return BarState(
+            battery = level, plugged = plugged, quiet = NotificationReader.isQuiet(), live = live, apps = waiting(notes.map { it.note }, live),
+            net = when {
+                now?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> Net.Wifi
+                now?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> Net.Mobile
+                global(Settings.Global.AIRPLANE_MODE_ON) == 1 -> Net.Airplane
+                else -> Net.None
+            },
+        )
+    }
+
+    private fun song(): Song? = player()?.let { p ->
+        val m = p.metadata
+        val title = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().take(200)
+        if (title.isBlank()) null else Song(title, m?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty().take(200), p.packageName, p.playbackState?.state == PlaybackState.STATE_PLAYING)
+    }
+
+    /** Opens the player itself. */
+    fun openPlayer(): Boolean {
+        val player = player() ?: return false
+        return NotificationReader.send(player.sessionActivity, context) ||
+            safe(false) { context.packageManager.getLaunchIntentForPackage(player.packageName)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } == true }
+    }
+
+    fun brightnessNow() = brightnessToHand(system(Settings.System.SCREEN_BRIGHTNESS, 128))
+
     private fun player(): MediaController? = safe(null) {
         val all = context.getSystemService(MediaSessionManager::class.java).getActiveSessions(NotificationReader.name(context)).filter { it.metadata != null }
         all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED }
@@ -76,11 +116,7 @@ internal class Device(private val context: Context) {
             brightness = brightnessToHand(system(Settings.System.SCREEN_BRIGHTNESS, 128)),
             volume = safe(0f) { audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) },
             battery = safe(0) { context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) },
-            song = player()?.let { p ->
-                val m = p.metadata
-                val title = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().take(200)
-                if (title.isBlank()) null else Song(title, m?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty().take(200), p.packageName, p.playbackState?.state == PlaybackState.STATE_PLAYING)
-            },
+            song = song(),
         )
     }
 

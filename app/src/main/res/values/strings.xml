@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Shade</string>
-    <string name="service_summary">Your own notification shade</string>
-    <string name="service_description">Pull down from the top edge to see your notifications and buttons. Shade does not read what is on your screen. Switch it off here at any time, and Android’s own shade comes back.</string>
+    <string name="service_summary">Your own notification shade and status bar</string>
+    <string name="service_description">Pull down from the top edge to see your notifications and buttons. The status bar is yours too: slide along it for the brightness, tap it twice to lock the phone. Shade does not read what is on your screen. Switch it off here at any time, and Android’s own shade and status bar come back.</string>
     <string name="shade">Shade is open</string>
     <string name="people">People</string>
     <string name="goreecloud">GoreeCloud</string>
@@ -56,6 +56,11 @@
     <string name="pause">Pause</string>
     <string name="next">Next</string>
     <string name="this_phone">On this phone</string>
+    <string name="full_at">Full at %1$s</string>
+    <string name="full">Full</string>
+    <string name="charging">Charging</string>
+    <string name="percent">%1$d percent</string>
+    <string name="status_bar">Status bar</string>
     <string name="battery">Battery %1$d percent</string>
     <string name="state">%1$s, %2$s</string>
 </resources>

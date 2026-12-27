@@ -23,6 +23,13 @@ class Samples : BroadcastReceiver() {
         m.createNotificationChannel(NotificationChannel("loud", "Loud", NotificationManager.IMPORTANCE_DEFAULT))
         m.createNotificationChannel(NotificationChannel("silent", "Silent", NotificationManager.IMPORTANCE_LOW))
         fun base(channel: String, title: String, text: String) = Notification.Builder(context, channel).setSmallIcon(R.drawable.ic_shade).setContentTitle(title).setContentText(text)
+        // One thing that is going on, for the status bar
+        when (intent.getStringExtra("live")) {
+            "call" -> { m.notify(9, base("loud", "Robin", "Call").setCategory(Notification.CATEGORY_CALL).setOngoing(true).setUsesChronometer(true).setShowWhen(true).setWhen(System.currentTimeMillis() - 161_000).build()); return }
+            "trouble" -> { m.notify(9, base("loud", "Home Server", "Does not answer").setCategory(Notification.CATEGORY_ERROR).build()); return }
+            "timer" -> { m.notify(9, base("loud", "Tea", "Timer").setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true).setWhen(System.currentTimeMillis() + 252_000).build()); return }
+            "none" -> { m.cancel(9); return }
+        }
         val me = Person.Builder().setName("Me").build(); val robin = Person.Builder().setName("Robin").build()
         val now = System.currentTimeMillis()
         val reply = PendingIntent.getBroadcast(context, 1, Intent(context, SampleAnswer::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

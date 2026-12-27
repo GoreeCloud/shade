@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.goreecloud.shade
 
+/** What a notification is about, when it deserves a place in the status bar. */
+internal enum class Kind { Plain, Call, Trouble, Timer }
+
 /** One notification, without anything that Android needs to draw it. This part can be tested without a phone. */
 internal data class Note(
     val key: String,
@@ -12,6 +15,9 @@ internal data class Note(
     val media: Boolean = false,
     val time: Long = 0,
     val rank: Int = 0,
+    val kind: Kind = Kind.Plain,
+    /** When a call began or when a timer ends. */
+    val moment: Long? = null,
 )
 
 internal data class Sorted(val people: List<Note>, val own: List<Note>, val more: List<Note>, val quiet: List<Note>) {

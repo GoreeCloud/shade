@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shade never reads what is on the screen. It only needs the place above other apps. -->
+<!-- Shade never reads what is on the screen. It only needs the place above other apps, and to know that another page came to the front. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="false"
     android:canTakeScreenshot="false"
     android:description="@string/service_description"
+    android:notificationTimeout="60"
     android:isAccessibilityTool="false"
     android:summary="@string/service_summary" />
