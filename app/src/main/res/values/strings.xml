@@ -57,7 +57,6 @@
     <string name="next">Next</string>
     <string name="this_phone">On this phone</string>
     <string name="full_at">Full at %1$s</string>
-    <string name="full">Full</string>
     <string name="charging">Charging</string>
     <string name="percent">%1$d percent</string>
     <string name="status_bar">Status bar</string>

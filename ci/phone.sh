@@ -84,11 +84,13 @@ for y in range(110):
 print("dark letters" if min(sums) < 60 and max(sums) > 220 and sorted(sums)[len(sums)//2] > 200 else "light letters" if max(sums) > 220 and sorted(sums)[len(sums)//2] < 60 else "nothing")
 P
 }
+cap 19-hole-in-the-middle 1; live call; cap 19-call-beside-the-hole 1; live none
+sh "cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.noCutout"; sleep 6
 page light; ok "dark letters on a light page" "$(top 20-light)" "dark letters"
 page dark; ok "light letters on a dark page" "$(top 21-dark)" "light letters"
 page full; ok "the bar is away when an app fills the screen" "$(top 22-full)" nothing
 pull; sleep 2; ok "the shade still opens there" "$(windows)" 1; sh input keyevent BACK; sleep 2
-page dark; for l in call trouble timer; do live $l; cap 23-$l 1; done; live none; cap 24-music 1
+page dark; for l in call trouble timer; do live $l; cap 23-$l 1; done; live none; live music; cap 24-music 1
 sh "am broadcast -n $K/.Samples --ez clear true" >/dev/null; sleep 3
 sh "dumpsys battery set status 2; dumpsys battery set level 72"; sleep 4; cap 25-charging 1; page light
 sh "dumpsys battery unplug; dumpsys battery set status 3; dumpsys battery set level 18"; sleep 4; cap 26-low 1; sh dumpsys battery reset
@@ -97,8 +99,10 @@ was=$(light); sh input swipe 420 40 900 44 500; sleep 1; ok "a slide makes the s
 sh "input swipe 420 40 900 44 3000 & sleep 2; screencap -p /data/local/tmp/s.png; wait"; timeout 30 "${A[@]}" pull /data/local/tmp/s.png "$OUT/28-slide.png" >/dev/null
 sh "settings put system screen_brightness 120; svc power stayon false; input tap 700 40 & sleep 0.15; input tap 700 40"; sleep 3
 ok "two taps lock the phone" "$(sh dumpsys power | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | tr -d '\r' | grep -cE 'Asleep|Dozing')" 1
-sh "input keyevent WAKEUP"; sleep 3; cap 29-lock-screen 1; sh "wm dismiss-keyguard; svc power stayon true"; sleep 4; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
+sh "locksettings set-pin 1234; input keyevent WAKEUP; sleep 1; input keyevent SLEEP"; sleep 3; sh input keyevent WAKEUP; sleep 3; cap 29-lock-screen 1; ok "on the lock screen Android's bar is there" "$(hidden)" ""
+sh "wm dismiss-keyguard"; sleep 2; sh "input text 1234; input keyevent ENTER"; sleep 4; sh "locksettings clear --old 1234; svc power stayon true"; sleep 2; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
 sh input keyevent HOME; cap 30-home 3
+sh "cmd overlay disable com.android.internal.display.cutout.emulation.noCutout"; sleep 4
 before=$(alive); sh kill -9 "$before"; sleep 15; after=$(alive)
 ok "after a crash it starts again" "$([ -n "$after" ] && [ "$after" != "$before" ] && echo yes)" yes; pull; sleep 3; ok "and opens again" "$(windows)" 1; sh input keyevent BACK; sleep 1
 sh "settings put secure enabled_accessibility_services ''"; sleep 5

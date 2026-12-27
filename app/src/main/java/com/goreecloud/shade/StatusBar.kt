@@ -130,7 +130,8 @@ private fun Bar(state: BarState, holes: List<IntRange>, sliding: Float?, pillAt:
                     Text(DateFormat.getTimeFormat(context).format(Date(now)).let { short(it) }, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     if (state.quiet) Icon(Symbols.Moon, stringResource(R.string.quiet_hours), Modifier.size(17.dp), ink)
                     Pill(state.live, sliding, Modifier.weight(1f, fill = false), pillAt, openLive)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { state.apps.forEach { AppSign(it) } }
+                    // Beside a camera hole in the middle there is room for one of the two.
+                    if (hole == null || (state.live == null && sliding == null)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { state.apps.forEach { AppSign(it) } }
                 }
                 if (hole != null) Spacer(Modifier.weight(1f))
                 Row(Modifier.padding(start = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -171,7 +172,7 @@ private fun Pill(live: Live?, sliding: Float?, modifier: Modifier, at: (Int, Int
         is Live.Timer -> Shown(Symbols.Timer, clockwork(live.end - now + 999), Color(0xFFFFE9B0), Color(0xFF3A2600), modifier, at, open)
         is Live.Music -> Shown(Symbols.Play, live.title, Color(0xFFFF9E7A), Color(0xFF2A1048), modifier, at, open)
         is Live.Charging -> Shown(
-            Symbols.Bolt, live.full?.let { stringResource(R.string.full_at, short(DateFormat.getTimeFormat(context).format(Date(it)))) } ?: stringResource(if (live.done) R.string.full else R.string.charging),
+            Symbols.Bolt, live.full?.let { stringResource(R.string.full_at, short(DateFormat.getTimeFormat(context).format(Date(it)))) } ?: stringResource(R.string.charging),
             Color(0xFFACA3FF), Color(0xFF1C0A78), modifier, at, open,
         )
     }

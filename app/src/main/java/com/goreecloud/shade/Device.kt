@@ -7,6 +7,7 @@ import android.app.UiModeManager
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -54,25 +55,32 @@ internal class Device(private val context: Context) {
     private fun system(name: String, other: Int = 0) = Settings.System.getInt(context.contentResolver, name, other)
     private fun <T> safe(other: T, read: () -> T): T = runCatching(read).getOrDefault(other)
 
+    /** All networks of the phone. Android hides the active one from an app that is not on the screen, but not these. */
+    @Suppress("DEPRECATION")
+    private fun networks(): List<NetworkCapabilities> = safe(emptyList()) {
+        val all = context.getSystemService(ConnectivityManager::class.java)
+        all.allNetworks.mapNotNull { all.getNetworkCapabilities(it) }
+    }
+
     /** The things that the status bar shows. */
     fun forBar(): BarState {
-        val networks = context.getSystemService(ConnectivityManager::class.java)
-        val now = safe(null) { networks.getNetworkCapabilities(networks.activeNetwork) }
-        val battery = context.getSystemService(BatteryManager::class.java)
-        val plugged = safe(false) { battery.isCharging }
-        val level = safe(0) { battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) }.coerceIn(0, 100)
+        val networks = networks()
+        // The same message that Android's own bar listens to
+        val power = safe(null) { context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }
+        val plugged = (power?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        val level = ((power?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0) * 100 / (power?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100).coerceAtLeast(1)).coerceIn(0, 100)
         val notes = NotificationReader.entries.value
         val music = song()?.takeIf { it.playing }?.let { Live.Music(it.title, it.app) }
         // To the full minute, so that the bar is not drawn again for every second of difference.
-        val left = safe(-1L) { battery.computeChargeTimeRemaining() }
+        val left = safe(-1L) { context.getSystemService(BatteryManager::class.java).computeChargeTimeRemaining() }
         val time = System.currentTimeMillis()
-        val charging = if (plugged) Live.Charging(if (left > 0 && level < 100) (time + left) / 60_000 * 60_000 else null, done = level == 100) else null
+        val charging = if (plugged && level < 100) Live.Charging(if (left > 0) (time + left) / 60_000 * 60_000 else null) else null
         val live = mostImportant(notes.map { it.note }, notes.associate { it.note.key to it.title.ifEmpty { it.appName } }, music, charging, time)
         return BarState(
             battery = level, plugged = plugged, quiet = NotificationReader.isQuiet(), live = live, apps = waiting(notes.map { it.note }, live),
             net = when {
-                now?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> Net.Wifi
-                now?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> Net.Mobile
+                networks.any { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) } -> Net.Wifi
+                networks.any { it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } -> Net.Mobile
                 global(Settings.Global.AIRPLANE_MODE_ON) == 1 -> Net.Airplane
                 else -> Net.None
             },
@@ -100,7 +108,6 @@ internal class Device(private val context: Context) {
     }
 
     fun refresh() {
-        val networks = context.getSystemService(ConnectivityManager::class.java)
         state.value = Phone(
             wifi = safe(false) { wifi.isWifiEnabled },
             bluetooth = safe(false) { bluetooth?.isEnabled == true },
@@ -112,7 +119,7 @@ internal class Device(private val context: Context) {
             airplane = global(Settings.Global.AIRPLANE_MODE_ON) == 1,
             dark = safe(false) { context.getSystemService(UiModeManager::class.java).nightMode == UiModeManager.MODE_NIGHT_YES },
             saver = safe(false) { context.getSystemService(PowerManager::class.java).isPowerSaveMode },
-            vpn = safe(false) { networks.getNetworkCapabilities(networks.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true },
+            vpn = networks().any { it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) },
             brightness = brightnessToHand(system(Settings.System.SCREEN_BRIGHTNESS, 128)),
             volume = safe(0f) { audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) },
             battery = safe(0) { context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) },

@@ -28,6 +28,7 @@ class Samples : BroadcastReceiver() {
             "call" -> { m.notify(9, base("loud", "Robin", "Call").setCategory(Notification.CATEGORY_CALL).setOngoing(true).setUsesChronometer(true).setShowWhen(true).setWhen(System.currentTimeMillis() - 161_000).build()); return }
             "trouble" -> { m.notify(9, base("loud", "Home Server", "Does not answer").setCategory(Notification.CATEGORY_ERROR).build()); return }
             "timer" -> { m.notify(9, base("loud", "Tea", "Timer").setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true).setWhen(System.currentTimeMillis() + 252_000).build()); return }
+            "music" -> { session?.setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).setActions(PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY).build()); return }
             "none" -> { m.cancel(9); return }
         }
         val me = Person.Builder().setName("Me").build(); val robin = Person.Builder().setName("Robin").build()

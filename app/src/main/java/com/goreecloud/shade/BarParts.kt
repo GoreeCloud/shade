@@ -18,7 +18,7 @@ internal sealed interface Live {
     data class Timer(val key: String, val end: Long) : Live
     data class Music(val title: String, val app: String) : Live
     /** [full] is the time when the battery will be full, null while Android does not know it. */
-    data class Charging(val full: Long?, val done: Boolean = false) : Live
+    data class Charging(val full: Long?) : Live
 }
 
 internal enum class Net { None, Wifi, Mobile, Airplane }
@@ -61,5 +61,5 @@ internal fun ends(width: Int, holes: List<IntRange>, least: Int, gap: Int): Pair
     return start to end
 }
 
-/** The free pixels between the start and a hole in the middle, null when there is no such hole. */
+/** The hole in the middle in the middle, null when there is none. */
 internal fun middleHole(width: Int, holes: List<IntRange>): IntRange? = holes.firstOrNull { (it.first + it.last) / 2 in width / 3..width * 2 / 3 }
