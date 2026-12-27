@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -34,25 +35,30 @@ internal fun Buttons(device: Device, hide: () -> Unit, back: () -> Unit, system:
     val c = LocalDusk.current
     val context = LocalContext.current
     val phone by device.state.collectAsStateWithLifecycle()
+    // Large letters get fewer buttons beside each other, so that no word is cut in two.
+    val letters = LocalDensity.current.fontScale
+    val columns = if (letters > 1.6f) 2 else if (letters > 1.2f) 3 else 4
     fun page(vararg name: String) { device.page(*name); hide() }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Header(150.dp, phone, hide)
             Column(Modifier.fillMaxWidth().offset(y = (-24).dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.page).padding(20.dp, 20.dp, 20.dp, 110.dp), Arrangement.spacedBy(16.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
+                SideBySide(letters > 1.2f, {
+                    Row(it, Arrangement.spacedBy(10.dp)) {
                         Upright(Symbols.Sun, stringResource(R.string.brightness), phone.brightness, device::brightness)
                         Upright(Symbols.Volume, stringResource(R.string.volume), phone.volume, device::volume)
                     }
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
+                }, {
+                    Column(it, Arrangement.spacedBy(10.dp)) {
                         Wide(Symbols.Wifi, R.string.wifi, phone.wifi, { page(Settings.ACTION_WIFI_SETTINGS) }) { device.change(hide, Settings.ACTION_WIFI_SETTINGS) { wifi(!phone.wifi) } }
                         Wide(Symbols.Bluetooth, R.string.bluetooth, phone.bluetooth, { page(Settings.ACTION_BLUETOOTH_SETTINGS) }) { device.change(hide, Settings.ACTION_BLUETOOTH_SETTINGS) { bluetooth(!phone.bluetooth) } }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f)) { Wide(Symbols.Bell, R.string.quiet_hours, phone.quiet, { page(ZEN) }) { NotificationReader.quiet(!phone.quiet) } }
-                    Box(Modifier.weight(1f)) { Wide(Symbols.Data, R.string.mobile_data, phone.data, { page(Settings.ACTION_DATA_USAGE_SETTINGS) }) { device.change(hide, Settings.ACTION_DATA_USAGE_SETTINGS) { data(!phone.data) } } }
-                }
+                })
+                SideBySide(letters > 1.2f, {
+                    Box(it) { Wide(Symbols.Bell, R.string.quiet_hours, phone.quiet, { page(ZEN) }) { NotificationReader.quiet(!phone.quiet) } }
+                }, {
+                    Box(it) { Wide(Symbols.Data, R.string.mobile_data, phone.data, { page(Settings.ACTION_DATA_USAGE_SETTINGS) }) { device.change(hide, Settings.ACTION_DATA_USAGE_SETTINGS) { data(!phone.data) } } }
+                })
                 val alarm = phone.alarm?.let { DateFormat.getTimeFormat(context).format(Date(it)) }
                 val small = listOf<@Composable (Modifier) -> Unit>(
                     { Small(it, Symbols.Torch, stringResource(R.string.light), phone.light) { device.light(!phone.light) } },
@@ -67,7 +73,7 @@ internal fun Buttons(device: Device, hide: () -> Unit, back: () -> Unit, system:
                     { Small(it, Symbols.Lock, stringResource(R.string.lock), null) { system(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) } },
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    small.chunked(4).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { it(Modifier.weight(1f)) }; repeat(4 - row.size) { Spacer(Modifier.weight(1f)) } } }
+                    small.chunked(columns).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { it(Modifier.weight(1f)) }; repeat(columns - row.size) { Spacer(Modifier.weight(1f)) } } }
                 }
             }
         }
@@ -77,6 +83,13 @@ internal fun Buttons(device: Device, hide: () -> Unit, back: () -> Unit, system:
             Round(Symbols.Power, stringResource(R.string.power), c.on, c.onInk) { system(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG) }
         }
     }
+}
+
+/** Two parts beside each other, or below each other when the letters are large. */
+@Composable
+private fun SideBySide(below: Boolean, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (below) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth()) }
+    else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { first(Modifier.weight(1f)); second(Modifier.weight(1f)) }
 }
 
 @Composable

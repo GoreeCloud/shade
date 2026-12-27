@@ -197,17 +197,19 @@ private fun clock(): Date {
 @Composable
 internal fun Header(tall: Dp, phone: Phone, hide: () -> Unit) {
     val c = LocalDusk.current
-    Box(Modifier.fillMaxWidth().height(tall).closesUpwards(hide)) { Scene(tall.value, c.night); ClockAndState(phone) }
+    // Large letters need a taller picture, so that the date stays above the page.
+    val more = ((LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) * 84).dp
+    Box(Modifier.fillMaxWidth().height(tall + more).closesUpwards(hide)) { Scene(tall.value, c.night); ClockAndState(phone, if (tall < 200.dp) 30.dp else 40.dp) }
 }
 
 @Composable
-private fun ClockAndState(phone: Phone) {
+private fun ClockAndState(phone: Phone, top: Dp = 40.dp) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val now = clock()
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Row(Modifier.fillMaxWidth().padding(20.dp, 40.dp, 20.dp, 0.dp), Arrangement.SpaceBetween) {
-            Column {
+        Row(Modifier.fillMaxWidth().padding(20.dp, top, 20.dp, 0.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
                 val time = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", now).toString()
                 Text(time, color = Color.White, fontSize = 54.sp, lineHeight = 54.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.5).sp, maxLines = 1)
                 Text(DateFormat.format(DateFormat.getBestDateTimePattern(locale, stringResource(R.string.clock_format)), now).toString(), Modifier.padding(top = 4.dp), color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
@@ -216,7 +218,7 @@ private fun ClockAndState(phone: Phone) {
             Row(Modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = words }, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 if (phone.wifi) Icon(Symbols.Wifi, null, Modifier.size(17.dp))
                 if (phone.bluetooth) Icon(Symbols.Bluetooth, null, Modifier.size(16.dp))
-                Text("${phone.battery}%", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("${phone.battery}%", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }
     }

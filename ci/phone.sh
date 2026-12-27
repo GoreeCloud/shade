@@ -46,11 +46,10 @@ pull; cap 03-notifications 3
 sh input swipe 540 1500 540 700 300; cap 04-further-down
 sh input keyevent BACK; sleep 1; sh "cmd uimode night yes" >/dev/null; sleep 3; pull; cap 05-night 3
 sh input keyevent BACK; sleep 1; sh "cmd uimode night no" >/dev/null; sleep 3; pull; sleep 2
-# The first message: Reply and Later
-sh input tap 420 960; cap 06-reply 3; sh input text "Yes"; cap 07-typed 2
-sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 2
-[ "$(windows)" = 0 ] && { pull; sleep 2; }
-sh input swipe 900 780 250 780 250; cap 08-later 2; sh input keyevent BACK; sleep 1
+sh input tap 420 960; cap 06-later 2; sh input keyevent BACK; sleep 1
+# The message of Robin
+sh input tap 360 1284; cap 07-reply 3; sh input tap 400 2215; sleep 2; sh input text "Apple%spie"; cap 08-typed 2
+for _ in 1 2 3; do [ "$(windows)" = 0 ] && break; sh input keyevent BACK; sleep 2; done; pull; sleep 2
 sh input tap 540 2020; cap 09-buttons 2
 sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 2
 sh "input keyevent HOME"; ok "it is closed at home" "$(windows)" 0
