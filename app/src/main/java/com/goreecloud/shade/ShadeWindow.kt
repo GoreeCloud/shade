@@ -472,7 +472,7 @@ private fun BoxScope.SheetHost(sheet: Sheet, hide: () -> Unit, close: () -> Unit
     Box(Modifier.matchParentSize().background(Color(0x6B140C40)).clickable(interactionSource = null, indication = null, onClickLabel = word, onClick = close))
     Column(
         Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(c.page).pointerInput(Unit) { detectDragGestures { _, _ -> } }
-            .then(if (keyboard > 0) Modifier.padding(bottom = with(LocalDensity.current) { keyboard.toDp() }) else Modifier.navigationBarsPadding()).verticalScroll(rememberScrollState()).padding(20.dp, 14.dp, 20.dp, 18.dp),
+            .padding(bottom = with(LocalDensity.current) { keyboard.toDp() }).navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp, 14.dp, 20.dp, 18.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp).size(40.dp, 4.dp).background(c.soft, CircleShape))
         when (sheet) { is Sheet.Answer -> Answer(entry, close); is Sheet.Later -> Later(entry, close) }
