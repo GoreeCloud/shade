@@ -16,7 +16,7 @@ Built up to version 0.2.0-dev. The evidence is the check of the pull request tha
 | Status bar | The time, a moon in quiet hours, up to three apps with something new, Wi-Fi or mobile data, and the battery with its number. Turns dark on a light page and leaves when an app fills the screen |
 | What is going on | One of these in the bar, the most important first: a call, trouble that a GoreeCloud app reports, a timer, music, charging with the time when it is full. A tap opens it |
 | Fingers on the bar | Down opens the shade, along it changes the brightness, two taps lock the phone |
-| Look | Dusk in light and dark, Figtree, larger letters, no movement when animations are off |
+| Look | Clear sky, blue, in light and dark, Figtree, larger letters, no movement when animations are off |
 
 ## Known limits
 - On the lock screen Android's own shade and status bar stay.

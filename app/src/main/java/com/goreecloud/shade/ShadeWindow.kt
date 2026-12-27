@@ -108,7 +108,7 @@ internal fun ShadeWindow(device: Device, open: Boolean, startWithButtons: Boolea
         onDispose { ShadeService.goBack = null }
     }
     ShadeLook(night, calm) {
-        val c = LocalDusk.current
+        val c = LocalSky.current
         val name = stringResource(R.string.shade)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f * place.value.coerceIn(0f, 1f)))) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationY = (place.value.coerceAtMost(1f) - 1f) * size.height }.background(c.page).semantics { paneTitle = name }) {
@@ -126,7 +126,7 @@ internal fun ShadeWindow(device: Device, open: Boolean, startWithButtons: Boolea
 
 @Composable
 private fun Notifications(device: Device, hide: () -> Unit, more: () -> Unit, ask: (Sheet) -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val entries by NotificationReader.entries.collectAsStateWithLifecycle()
     val connected by NotificationReader.connected.collectAsStateWithLifecycle()
     val phone by device.state.collectAsStateWithLifecycle()
@@ -200,7 +200,7 @@ private fun clock(): Date {
 
 @Composable
 internal fun Header(tall: Dp, phone: Phone, hide: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     // Large letters need a taller picture, so that the date stays above the page.
     val more = ((LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) * 84).dp
     Box(Modifier.fillMaxWidth().height(tall + more).closesUpwards(hide)) { Scene(tall.value, c.night); ClockAndState(phone, if (tall < 200.dp) 30.dp else 40.dp) }
@@ -230,7 +230,7 @@ private fun ClockAndState(phone: Phone, top: Dp = 40.dp) {
 
 @Composable
 private fun Label(text: String) =
-    Text(text, Modifier.fillMaxWidth().padding(20.dp, 14.dp, 20.dp, 2.dp).semantics { heading() }, color = LocalDusk.current.on, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Text(text, Modifier.fillMaxWidth().padding(20.dp, 14.dp, 20.dp, 2.dp).semantics { heading() }, color = LocalSky.current.on, fontSize = 14.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun rememberPicture(key: Any?, load: () -> android.graphics.drawable.Drawable?): ImageBitmap? {
@@ -258,7 +258,7 @@ private fun Face(entry: Entry, size: Dp) {
         Text(entry.title.trim().firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = (size.value * .4f).sp, fontWeight = FontWeight.Bold)
     }
 }
-private val FACES = listOf(Color(0xFFA43F1D), Color(0xFF00697A), Color(0xFF7A3E9D), Color(0xFF2B6A3F), Color(0xFF8A2F5B), Color(0xFF345CA8))
+private val FACES = listOf(Color(0xFFA43F1D), Color(0xFF00697A), Color(0xFF7A5A00), Color(0xFF2B6A3F), Color(0xFF8A2F5B), Color(0xFF345CA8))
 
 @Composable
 private fun ago(time: Long): String {
@@ -276,7 +276,7 @@ private fun ago(time: Long): String {
 /** One notification. Swipe to the right removes it, swipe to the left brings it back later. */
 @Composable
 private fun NoteRow(entry: Entry, hide: () -> Unit, ask: (Sheet) -> Unit, last: Boolean, modifier: Modifier = Modifier) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val move = remember(entry.note.key) { Animatable(0f) }
@@ -337,7 +337,7 @@ private fun NoteRow(entry: Entry, hide: () -> Unit, ask: (Sheet) -> Unit, last: 
 
 @Composable
 internal fun Pill(text: String, icon: ImageVector? = null, main: Boolean = false, modifier: Modifier = Modifier, click: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val ink = if (main) c.onInk else c.ink
     Row(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(if (main) c.on else c.tone).clickable(role = Role.Button, onClick = click).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         if (icon != null) Icon(icon, null, Modifier.size(19.dp), ink)
@@ -347,7 +347,7 @@ internal fun Pill(text: String, icon: ImageVector? = null, main: Boolean = false
 
 @Composable
 private fun QuietRow(quiet: List<Entry>, open: Boolean, click: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val text = if (quiet.size == 1) stringResource(R.string.quiet_one) else stringResource(R.string.quiet_many, quiet.size)
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = click).padding(20.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
@@ -360,8 +360,8 @@ private fun QuietRow(quiet: List<Entry>, open: Boolean, click: () -> Unit) {
 
 @Composable
 private fun Player(song: Song, device: Device) {
-    val dark = Color(0xFF2A1048)
-    Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).background(Color(0xFFFF9E7A)).padding(20.dp, 12.dp, 12.dp, 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    val dark = Color(0xFF102448)
+    Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).background(Color(0xFFBFE0FF)).padding(20.dp, 12.dp, 12.dp, 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         AppIcon(song.app, 48.dp)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(song.title, color = dark, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -385,7 +385,7 @@ private fun NoAccess(device: Device, hide: () -> Unit) = Row(Modifier.fillMaxWid
 
 @Composable
 private fun Empty(phone: Phone, hide: () -> Unit) = Box(Modifier.fillMaxSize().closesUpwards(hide)) {
-    Scene(853f, LocalDusk.current.night)
+    Scene(853f, LocalSky.current.night)
     ClockAndState(phone)
     Column(Modifier.align(Alignment.Center).padding(20.dp).padding(bottom = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.all_quiet), color = Color.White, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
@@ -402,7 +402,7 @@ internal suspend fun PointerInputScope.followFinger(at: (Offset) -> Unit) = awai
 /** Five buttons and the brightness, always in reach of the thumb. A pull up shows all buttons. */
 @Composable
 private fun Dock(device: Device, phone: Phone, hide: () -> Unit, more: () -> Unit, modifier: Modifier) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val limit = with(LocalDensity.current) { 24.dp.toPx() }
     val all = stringResource(R.string.buttons)
     Column(
@@ -469,11 +469,11 @@ private fun BoxScope.SheetHost(sheet: Sheet, hide: () -> Unit, close: () -> Unit
     val entry = entries.firstOrNull { it.note.key == key }
     // The app took its notification back while the sheet was open.
     if (entry == null) { LaunchedEffect(Unit) { close() }; return }
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val word = stringResource(R.string.close)
     val context = LocalContext.current
     val keyboard by produceState(0) { while (sheet is Sheet.Answer) { value = keyboardHeight(context); delay(80) } }
-    Box(Modifier.matchParentSize().background(Color(0x6B140C40)).clickable(interactionSource = null, indication = null, onClickLabel = word, onClick = close))
+    Box(Modifier.matchParentSize().background(Color(0x6B0A1A3C)).clickable(interactionSource = null, indication = null, onClickLabel = word, onClick = close))
     Column(
         Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(c.page).pointerInput(Unit) { detectDragGestures { _, _ -> } }
             .then(if (keyboard > 0) Modifier.padding(bottom = with(LocalDensity.current) { keyboard.toDp() }) else Modifier.navigationBarsPadding()).verticalScroll(rememberScrollState()).padding(20.dp, 14.dp, 20.dp, 18.dp),
@@ -485,7 +485,7 @@ private fun BoxScope.SheetHost(sheet: Sheet, hide: () -> Unit, close: () -> Unit
 
 @Composable
 private fun Answer(entry: Entry, close: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val context = LocalContext.current
     var words by remember { mutableStateOf("") }
     fun send(text: String) { if (text.isNotBlank() && NotificationReader.answer(entry, text.trim(), context)) close() }
@@ -521,7 +521,7 @@ private fun Answer(entry: Entry, close: () -> Unit) {
 
 @Composable
 private fun Later(entry: Entry, close: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val context = LocalContext.current
     Text(stringResource(R.string.bring_back), Modifier.semantics { heading() }, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
     Text(listOf(entry.title, entry.text).filter { it.isNotEmpty() }.joinToString(": "), Modifier.padding(top = 4.dp, bottom = 16.dp), color = c.soft, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

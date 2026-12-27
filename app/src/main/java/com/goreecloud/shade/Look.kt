@@ -30,22 +30,22 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.goreecloud.ui.material3.GoreeCloudExpressiveTheme
 
-/** The approved Dusk colors. */
+/** The approved colors, Clear sky: blue, like the GoreeCloud logo. */
 @Immutable
-internal data class Dusk(
+internal data class Sky(
     val night: Boolean, val page: Color, val ink: Color, val soft: Color, val line: Color, val tone: Color, val on: Color, val onInk: Color,
     val dock: Color, val dockInk: Color, val dockTone: Color, val dockOn: Color, val dockOnInk: Color, val field: Color,
 )
 
-private val Day = Dusk(
-    false, Color(0xFFFBF9FF), Color(0xFF1D1742), Color(0xFF574D7C), Color(0xFFE3DDF7), Color(0xFFECE6FF), Color(0xFF543DE0), Color.White,
-    Color(0xFF1D1742), Color(0xFFF1EDFF), Color(0xFF352B78), Color(0xFFACA3FF), Color(0xFF1C0A78), Color.White,
+private val Day = Sky(
+    false, Color(0xFFF9FBFF), Color(0xFF172642), Color(0xFF42506B), Color(0xFFDDE6F7), Color(0xFFE7EFFE), Color(0xFF2260D3), Color.White,
+    Color(0xFF172642), Color(0xFFEEF4FE), Color(0xFF2B4678), Color(0xFFA8C5FA), Color(0xFF0A3178), Color.White,
 )
-private val Night = Dusk(
-    true, Color(0xFF100D2E), Color(0xFFF1EDFF), Color(0xFFC4BBE8), Color(0xFF2B245C), Color(0xFF282159), Color(0xFFACA3FF), Color(0xFF1C0A78),
-    Color(0xFF2B2468), Color(0xFFF1EDFF), Color(0xFF40378C), Color(0xFFACA3FF), Color(0xFF1C0A78), Color(0xFF241D52),
+private val Night = Sky(
+    true, Color(0xFF0D192E), Color(0xFFEEF4FE), Color(0xFFBBCBE8), Color(0xFF24385C), Color(0xFF213559), Color(0xFFA8C5FA), Color(0xFF0A3178),
+    Color(0xFF243C68), Color(0xFFEEF4FE), Color(0xFF2F4978), Color(0xFFA8C5FA), Color(0xFF0A3178), Color(0xFF1D3052),
 )
-internal val LocalDusk = staticCompositionLocalOf { Day }
+internal val LocalSky = staticCompositionLocalOf { Day }
 
 @OptIn(ExperimentalTextApi::class)
 private fun figtree(weight: FontWeight) = Font(R.font.figtree, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
@@ -59,8 +59,8 @@ internal fun calm(context: Context) = Settings.Global.getFloat(context.contentRe
 @Composable
 internal fun ShadeLook(night: Boolean, calm: Boolean, content: @Composable () -> Unit) {
     val dusk = if (night) Night else Day
-    GoreeCloudExpressiveTheme(customAccent = Color(0xFF543DE0), darkTheme = night, reduceMotion = calm) {
-        CompositionLocalProvider(LocalDusk provides dusk, LocalTextStyle provides TextStyle(fontFamily = Figtree, color = dusk.ink), content = content)
+    GoreeCloudExpressiveTheme(customAccent = Color(0xFF2260D3), darkTheme = night, reduceMotion = calm) {
+        CompositionLocalProvider(LocalSky provides dusk, LocalTextStyle provides TextStyle(fontFamily = Figtree, color = dusk.ink), content = content)
     }
 }
 
@@ -75,11 +75,11 @@ internal fun BoxScope.Scene(tall: Float, night: Boolean) {
     val near = shape("M0 ${y + 4}C60 ${y - 18} 96 ${y - 4} 150 ${y + 4}z")
     val glow = shape("M262 ${y + 5}h48M270 ${y + 13}h34M256 ${y + 22}h52")
     val moon = shape("M6 -22A23 23 0 1 0 21 9A19 19 0 0 1 6 -22z")
-    val sky = if (night) listOf(Color(0xFF0D0A2C), Color(0xFF241B66), Color(0xFF4A3A9E)) else listOf(Color(0xFF33237F), Color(0xFF8A4FC4), Color(0xFFFF9E7A))
-    val hill = if (night) Color(0xFF2F2478) else Color(0xFF7B45A8)
-    val front = if (night) Color(0xFF1D1656) else Color(0xFF4A2C86)
-    val sea = if (night) Color(0xFF141046) else Color(0xFF2B1F6B)
-    val shine = if (night) Color(0xFF8E80DC) else Color(0xFFFFC58E)
+    val sky = if (night) listOf(Color(0xFF061433), Color(0xFF113A8A), Color(0xFF2F6FE0)) else listOf(Color(0xFF1450B8), Color(0xFF3B82F6), Color(0xFFBFE0FF))
+    val hill = if (night) Color(0xFF1A4A9E) else Color(0xFF2A66C8)
+    val front = if (night) Color(0xFF0D2B66) else Color(0xFF17479C)
+    val sea = if (night) Color(0xFF0A2050) else Color(0xFF103A84)
+    val shine = if (night) Color(0xFF8FBCFF) else Color(0xFFE8F4FF)
     Canvas(Modifier.matchParentSize()) {
         drawRect(Brush.verticalGradient(0f to sky[0], .62f to sky[1], 1f to sky[2]))
         // Wide screens get a wider picture. The height always fits.
@@ -90,7 +90,7 @@ internal fun BoxScope.Scene(tall: Float, night: Boolean) {
                 val even = high / wide
                 if (night) {
                     for ((sx, sy, r) in STARS) drawOval(Color.White, Offset(sx - r * even, sy * tall / 200 - r), Size(2 * r * even, 2 * r), alpha = .8f)
-                    translate(306f, if (tall < 200) 86f else 112f) { scale(even, 1f, Offset.Zero) { drawPath(moon, Color(0xFFF4EFFF)) } }
+                    translate(306f, if (tall < 200) 86f else 112f) { scale(even, 1f, Offset.Zero) { drawPath(moon, Color(0xFFF0F5FE)) } }
                 } else drawOval(Color(0xFFFFE9B0), Offset(286 - 38 * even, y - 48f), Size(76 * even, 76f))
                 drawPath(hills, hill); drawPath(far, hill); drawPath(near, front)
                 drawRect(sea, Offset(0f, y.toFloat()), Size(384f, tall - y + 2))

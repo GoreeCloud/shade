@@ -103,7 +103,7 @@ internal class StatusBar(context: Context, private val state: State<BarState>, p
     }
 }
 
-private val Ink = Color(0xFF1D1742)
+private val Ink = Color(0xFF172642)
 
 @Composable
 private fun Bar(state: BarState, holes: List<IntRange>, sliding: Float?, pillAt: (Int, Int, Int, Int) -> Unit, openLive: () -> Unit) {
@@ -162,7 +162,7 @@ private fun Pill(live: Live?, sliding: Float?, modifier: Modifier, at: (Int, Int
     val ticking = live is Live.Timer || (live is Live.Call && live.since != null)
     val now by produceState(System.currentTimeMillis(), ticking) { while (ticking) { value = System.currentTimeMillis(); delay(1000 - value % 1000 + 5) } }
     if (sliding != null) {
-        Shown(Symbols.Sun, stringResource(R.string.percent, (sliding * 100).toInt()), Color(0xFFACA3FF), Color(0xFF1C0A78), modifier, at, {})
+        Shown(Symbols.Sun, stringResource(R.string.percent, (sliding * 100).toInt()), Color(0xFFA8C5FA), Color(0xFF0A3178), modifier, at, {})
         return
     }
     when (live) {
@@ -170,10 +170,10 @@ private fun Pill(live: Live?, sliding: Float?, modifier: Modifier, at: (Int, Int
         is Live.Call -> Shown(Symbols.Call, listOfNotNull(live.name.ifEmpty { null }, live.since?.let { clockwork(now - it) }).joinToString(" "), Color(0xFF95E0BB), Color(0xFF06301C), modifier, at, open)
         is Live.Trouble -> Shown(Symbols.Server, live.title, Color(0xFFB3261E), Color.White, modifier, at, open)
         is Live.Timer -> Shown(Symbols.Timer, clockwork(live.end - now + 999), Color(0xFFFFE9B0), Color(0xFF3A2600), modifier, at, open)
-        is Live.Music -> Shown(Symbols.Play, live.title, Color(0xFFFF9E7A), Color(0xFF2A1048), modifier, at, open)
+        is Live.Music -> Shown(Symbols.Play, live.title, Color(0xFFBFE0FF), Color(0xFF102448), modifier, at, open)
         is Live.Charging -> Shown(
             Symbols.Bolt, live.full?.let { stringResource(R.string.full_at, short(DateFormat.getTimeFormat(context).format(Date(it)))) } ?: stringResource(R.string.charging),
-            Color(0xFFACA3FF), Color(0xFF1C0A78), modifier, at, open,
+            Color(0xFFA8C5FA), Color(0xFF0A3178), modifier, at, open,
         )
     }
 }
