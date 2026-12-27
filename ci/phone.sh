@@ -37,7 +37,7 @@ missing=$(sh dumpsys package $K | sed -n '/install permissions:/,/User 0/p' | gr
 sh "pm grant $K android.permission.BLUETOOTH_CONNECT; pm grant $K android.permission.POST_NOTIFICATIONS; appops set $K WRITE_SETTINGS allow"
 sh "settings put secure enabled_accessibility_services $K/$K.ShadeService; settings put secure accessibility_enabled 1"; sleep 12
 ok "Android's own shade is switched off" "$([ "$(android_off)" -gt 0 ] && echo yes)" yes
-hidden() { sh dumpsys statusbar | grep "pkg=$K" | grep -oE 'what1=0x[0-9A-Fa-f]+' | head -1 | tr 'A-F' 'a-f'; }
+hidden() { sh dumpsys statusbar | grep "pkg=$K" | grep -oE 'what1=0x[0-9A-Fa-f]+' | head -1 | tr 'A-F' 'a-f' | sed 's/=0x0*/=0x/'; }
 ok "and Android's own bar too" "$(hidden)" what1=0x4930000
 pull; cap 01-no-access 3; sh input keyevent BACK; sleep 1
 sh "cmd notification allow_listener $K/$K.NotificationReader"; sleep 3
