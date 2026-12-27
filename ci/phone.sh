@@ -37,7 +37,7 @@ missing=$(sh dumpsys package $K | sed -n '/install permissions:/,/User 0/p' | gr
 sh "pm grant $K android.permission.BLUETOOTH_CONNECT; pm grant $K android.permission.POST_NOTIFICATIONS; appops set $K WRITE_SETTINGS allow"
 sh "settings put secure enabled_accessibility_services $K/$K.ShadeService; settings put secure accessibility_enabled 1"; sleep 12
 ok "Android's own shade is switched off" "$([ "$(android_off)" -gt 0 ] && echo yes)" yes
-hidden() { sh dumpsys statusbar | grep "pkg=$K" | grep -oE 'what1=0x[0-9A-Fa-f]+' | head -1 | tr 'A-F' 'a-f' | sed 's/=0x0*/=0x/'; }
+hidden() { sh dumpsys statusbar | grep "pkg=$K" | grep -oE 'what1=0x[0-9A-Fa-f]+' | head -1 | tr 'A-F' 'a-f' | sed 's/=0x0*/=0x/; s/^what1=0x$//'; }
 ok "and Android's own bar too" "$(hidden)" what1=0x4930000
 pull; cap 01-no-access 3; sh input keyevent BACK; sleep 1
 sh "cmd notification allow_listener $K/$K.NotificationReader"; sleep 3
@@ -85,7 +85,7 @@ print("dark letters" if min(sums) < 60 and max(sums) > 220 and sorted(sums)[len(
 P
 }
 cap 19-hole-in-the-middle 1; live call; cap 19-call-beside-the-hole 1; live none
-sh "cmd overlay list | grep -i cutout"; sh "cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.noCutout"; sleep 6
+sh "cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.corner"; sleep 6
 page light; ok "dark letters on a light page" "$(top 20-light)" "dark letters"
 page dark; ok "light letters on a dark page" "$(top 21-dark)" "light letters"
 page full; ok "the bar is away when an app fills the screen" "$(top 22-full)" nothing
@@ -102,7 +102,7 @@ ok "two taps lock the phone" "$(sh dumpsys power | grep -m1 -oE 'mWakefulness=[A
 sh "locksettings set-pin 1234; input keyevent WAKEUP; sleep 1; input keyevent SLEEP"; sleep 3; sh input keyevent WAKEUP; sleep 3; cap 29-lock-screen 1; ok "on the lock screen Android's bar is there" "$(hidden)" ""
 sh "wm dismiss-keyguard"; sleep 2; sh "input text 1234; input keyevent ENTER"; sleep 4; sh "locksettings clear --old 1234; svc power stayon true"; sleep 2; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
 sh input keyevent HOME; cap 30-home 3
-sh "cmd overlay disable com.android.internal.display.cutout.emulation.noCutout"; sleep 4
+sh "cmd overlay disable com.android.internal.display.cutout.emulation.corner"; sleep 4
 before=$(alive); sh kill -9 "$before"; sleep 15; after=$(alive)
 ok "after a crash it starts again" "$([ -n "$after" ] && [ "$after" != "$before" ] && echo yes)" yes; pull; sleep 3; ok "and opens again" "$(windows)" 1; sh input keyevent BACK; sleep 1
 sh "settings put secure enabled_accessibility_services ''"; sleep 5

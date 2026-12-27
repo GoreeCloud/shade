@@ -88,7 +88,7 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
             follow()
             // Android says that the person is there a moment before the lock is really gone, so one look is not enough.
             unlocking?.cancel()
-            if (intent.action != Intent.ACTION_SCREEN_OFF) unlocking = scope.launch { while (edge == null) { delay(300); follow() } }
+            if (intent.action != Intent.ACTION_SCREEN_OFF) unlocking = scope.launch { while (edge == null) { delay(300); if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) follow() } }
         }
     }
 
