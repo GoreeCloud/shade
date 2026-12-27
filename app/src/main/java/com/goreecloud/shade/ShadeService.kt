@@ -145,7 +145,7 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         view.isFocusableInTouchMode = true
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
-        runCatching { windows.addView(view, place(WindowManager.LayoutParams.MATCH_PARENT, 0).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING; title = "Shade" }) }
+        runCatching { windows.addView(view, place(WindowManager.LayoutParams.MATCH_PARENT, 0).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE; title = "Shade" }) }
             .onSuccess { shown = view; view.requestFocus(); device.refresh() }
             .onFailure { Log.w(TAG, "the shade could not open: ${it.javaClass.simpleName}") }
     }

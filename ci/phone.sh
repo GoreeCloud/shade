@@ -50,7 +50,13 @@ sh input tap 420 960; cap 06-later 2; sh input keyevent BACK; sleep 1
 # The message of Robin
 sh input tap 360 1284; cap 07-reply 3; sh input tap 400 2215; sleep 2; sh input text "Apple%spie"; cap 08-typed 2
 for _ in 1 2 3; do [ "$(windows)" = 0 ] && break; sh input keyevent BACK; sleep 2; done; pull; sleep 2
+said() { timeout 60 "${A[@]}" logcat -d -s ShadeTest | grep -c "$1"; }
+sh input tap 831 1498; sleep 2; ok "pause stops the music" "$(said 'music paused')" 1
+sh input tap 360 1284; sleep 3; sh input tap 134 2096; sleep 3; ok "the app receives the answer" "$(said 'answer received: Yes')" 1; cap 08-answered
 sh input tap 540 2020; cap 09-buttons 2
+wifi() { sh settings get global wifi_on | tr -d '\r'; }; dark() { sh cmd uimode night | tr -d '\r' | sed 's/.*: //'; }
+sh input tap 789 506; sleep 5; ok "the Wi-Fi button switches it off" "$(wifi)" 0; cap 09-wifi-off; sh input tap 789 506; sleep 6; ok "and on again" "$([ "$(wifi)" != 0 ] && echo yes)" yes
+sh input tap 661 1184; sleep 4; ok "the dark button works" "$(dark)" yes; cap 09-dark; sh input tap 661 1184; sleep 4; ok "and back" "$(dark)" no
 sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 2
 sh "input keyevent HOME"; ok "it is closed at home" "$(windows)" 0
 sh "settings put system font_scale 2.0"; sleep 4; pull; cap 10-large-letters 3; sh input tap 540 2020; cap 11-large-buttons 2; sh input keyevent HOME; sleep 2; sh "settings put system font_scale 1.0"; sleep 3
