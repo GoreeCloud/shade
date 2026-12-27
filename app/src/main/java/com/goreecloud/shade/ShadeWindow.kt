@@ -54,9 +54,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.state.ToggleableState
@@ -203,7 +203,7 @@ internal fun Header(tall: Dp, phone: Phone, hide: () -> Unit) {
 @Composable
 private fun ClockAndState(phone: Phone) {
     val context = LocalContext.current
-    val locale = LocalLocale.current.platformLocale
+    val locale = LocalConfiguration.current.locales[0]
     val now = clock()
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Row(Modifier.fillMaxWidth().padding(20.dp, 40.dp, 20.dp, 0.dp), Arrangement.SpaceBetween) {

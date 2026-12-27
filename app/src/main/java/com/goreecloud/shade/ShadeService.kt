@@ -18,6 +18,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.AbstractComposeView
@@ -124,16 +126,27 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         open.value = true
         val view = object : AbstractComposeView(this) {
             @Composable override fun Content() = ShadeWindow(device, open.value, buttons, ::hide, ::remove, ::systemAction)
+            private val leave = OnBackInvokedCallback { if (!back()) hide() }
+            override fun onAttachedToWindow() {
+                super.onAttachedToWindow()
+                findOnBackInvokedDispatcher()?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, leave)
+            }
+            override fun onDetachedFromWindow() {
+                findOnBackInvokedDispatcher()?.unregisterOnBackInvokedCallback(leave)
+                super.onDetachedFromWindow()
+            }
+            // For keyboards with a back key
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
                 if (event.action == KeyEvent.ACTION_UP && !back()) hide()
                 return true
             }
         }
+        view.isFocusableInTouchMode = true
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
         runCatching { windows.addView(view, place(WindowManager.LayoutParams.MATCH_PARENT, 0).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING; title = "Shade" }) }
-            .onSuccess { shown = view; device.refresh() }
+            .onSuccess { shown = view; view.requestFocus(); device.refresh() }
             .onFailure { Log.w(TAG, "the shade could not open: ${it.javaClass.simpleName}") }
     }
 
