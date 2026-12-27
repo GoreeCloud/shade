@@ -90,7 +90,7 @@ internal class Device(private val context: Context) {
     fun bluetooth(on: Boolean) = safe(false) { bluetooth?.let { if (on) it.enable() else it.disable() } == true }
     fun data(on: Boolean) = safe(false) { phone.setDataEnabledForReason(TelephonyManager.DATA_ENABLED_REASON_USER, on); true }
     fun rotate(on: Boolean) = safe(false) { Settings.System.putInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 1 else 0) }
-    fun dark(on: Boolean) = safe(false) { context.getSystemService(UiModeManager::class.java).setNightModeActivated(on) }
+    fun dark(on: Boolean) = safe(false) { context.getSystemService(UiModeManager::class.java).nightMode = if (on) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO; true }
     fun light(on: Boolean) = safe(false) {
         val id = camera.cameraIdList.firstOrNull { camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
         if (id == null) false else { camera.setTorchMode(id, on); light = on; true }
