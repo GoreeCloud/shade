@@ -63,12 +63,13 @@ class NotificationReader : NotificationListenerService() {
             val n = sbn.notification
             val messages = n.extras.containsKey(Notification.EXTRA_MESSAGES)
             val note = Note(
-                key = sbn.key, app = sbn.packageName, group = n.group, summary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+                key = sbn.key, app = sbn.packageName, group = sbn.groupKey.takeIf { sbn.isGroup }, summary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
                 conversation = messages || rank.isConversation || n.category in PEOPLE,
                 silent = rank.importance <= NotificationManager.IMPORTANCE_LOW, media = n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
                 time = sbn.postTime, rank = rank.rank,
             )
-            Entry(note, sbn, this).takeIf { it.title.isNotEmpty() || it.text.isNotEmpty() || note.media }
+            // An app may draw its notification itself and leave out the words. It is shown with the app's name. Only an empty cover of a group stays away.
+            Entry(note, sbn, this).takeIf { !note.summary || note.media || it.title.isNotEmpty() || it.text.isNotEmpty() }
         }
     }
 

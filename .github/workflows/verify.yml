@@ -55,6 +55,13 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+      # Without a signature, so nobody can install it. The founder's own key signs it later.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: shade-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 30
 
   phone:
     needs: app
@@ -68,10 +75,14 @@ jobs:
         with:
           name: shade-test-build
           path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: shade-release-unsigned
+          path: release
       - name: Let the emulator use the processor directly
         run: sudo setfacl -m "u:$(id -u):rw" /dev/kvm
       - name: Use Shade as a part of the system
-        run: bash ci/phone.sh "$(find out -name '*.apk' | head -1)"
+        run: bash ci/phone.sh "$(find out -name '*.apk' | head -1)" "$(find release -name '*.apk' | head -1)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

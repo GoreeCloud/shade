@@ -34,6 +34,7 @@ class Samples : BroadcastReceiver() {
         m.notify(3, base("loud", "Update ready", "Contacts is being saved").setProgress(100, 62, false).build())
         m.notify(4, base("silent", "All folders are the same", "A quiet one").build())
         m.notify(5, base("silent", "Twelve photos saved", "Another quiet one").build())
+        m.notify(6, base("loud", "", "").build())
         if (session == null) session = MediaSession(context.applicationContext, "sample").apply {
             setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Evening walk").putString(MediaMetadata.METADATA_KEY_ARTIST, "Made-up band").build())
             setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).setActions(PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY).build())
