@@ -492,7 +492,7 @@ private fun Answer(entry: Entry, close: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Face(entry, 48.dp)
         Column(Modifier.weight(1f)) {
-            Text(entry.title, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.title.ifEmpty { entry.appName }, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${entry.appName}, ${ago(entry.time)}", color = c.soft, fontSize = 14.sp)
         }
         Round(Symbols.Close, stringResource(R.string.close), c.tone, c.ink, close)

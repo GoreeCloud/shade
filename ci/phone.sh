@@ -41,7 +41,8 @@ pull; cap 01-no-access 3; sh input keyevent BACK; sleep 1
 sh "cmd notification allow_listener $K/$K.NotificationReader"; sleep 3
 pull; cap 02-empty 3; ok "one pull opens the shade" "$(windows)" 1
 sh input keyevent BACK; sleep 2; ok "the back gesture closes it" "$(windows)" 0
-sh "am broadcast -n $K/.Samples" >/dev/null; sh "cmd notification post -S bigtext -t 'Made-up shop' a 'Your order is on its way and arrives tomorrow.'" >/dev/null; sleep 4
+sh "am broadcast -n $K/.Samples" >/dev/null; sh "su shell cmd notification post -S bigtext -t 'Made-up shop' a 'Your order is on its way and arrives tomorrow.'" >/dev/null; sleep 4
+echo "Android's own list:"; sh dumpsys notification | grep -oE 'NotificationRecord\(0x[0-9a-f]+: pkg=[^ ]+|importance=[0-9]' | grep -A1 pkg= | grep -v -- -- | paste - - | sort | uniq | head -20
 pull; cap 03-notifications 3
 sh input swipe 540 1500 540 700 300; cap 04-further-down
 sh input keyevent BACK; sleep 1; sh "cmd uimode night yes" >/dev/null; sleep 3; pull; cap 05-night 3
@@ -80,7 +81,7 @@ if [ -n "$RELEASE" ]; then
   ok "the release version is installed" "$(sh dumpsys package $K | grep -c DEBUGGABLE)" 0
   ok "with every system permission" "$(sh dumpsys package $K | sed -n '/install permissions:/,/User 0/p' | grep -c 'granted=false')" 0
   sh "settings put secure enabled_accessibility_services $K/$K.ShadeService; settings put secure accessibility_enabled 1; cmd notification allow_listener $K/$K.NotificationReader"; sleep 12
-  sh "cmd notification post -S bigtext -t 'Made-up shop' b 'Your order is on its way.'" >/dev/null; sleep 3
+  sh "su shell cmd notification post -S bigtext -t 'Made-up shop' b 'Your order is on its way.'" >/dev/null; sleep 3
   pull; ok "the release version opens" "$(sleep 3; windows)" 1; cap 13-release 1; sh input tap 540 2020; cap 14-release-buttons 2; sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 2; ok "and closes" "$(windows)" 0
 fi
 timeout 60 "${A[@]}" logcat -d | grep -iE 'hiddenapi.*InputMethodManager' | head -3 | cut -c1-200
