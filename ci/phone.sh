@@ -31,7 +31,7 @@ windows() { sh "dumpsys window windows" | grep -cE 'Window #[0-9]+.* Shade}' ; }
 android_off() { sh dumpsys statusbar | grep -c "pkg=$K" ; }
 pull() { sh input swipe 540 12 540 1100 350; }
 alive() { sh pidof $K | tr -d '\r'; }
-sh 'wm size 1080x2400; wm density 450; svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard; settings put global hide_error_dialogs 1; settings put system screen_brightness 120'
+sh 'wm size 1080x2400; wm density 450; svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard; settings put global hide_error_dialogs 1; settings put system screen_brightness 120; settings put secure show_ime_with_hard_keyboard 1'
 sh pm path $K | grep -q /product/priv-app/ || { echo "Shade is not part of the system"; exit 1; }
 missing=$(sh dumpsys package $K | sed -n '/install permissions:/,/User 0/p' | grep -c 'granted=false'); ok "every system permission is given" "$missing" 0
 sh "pm grant $K android.permission.BLUETOOTH_CONNECT; pm grant $K android.permission.POST_NOTIFICATIONS; appops set $K WRITE_SETTINGS allow"
