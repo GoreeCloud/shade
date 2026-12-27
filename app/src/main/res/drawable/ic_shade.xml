@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The approved icon, redrawn for Android from brand-assets products/shade/app-icon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:fillColor="#2A1C74" android:pathData="M22 0h56a22 22 0 0 1 22 22v56a22 22 0 0 1 -22 22h-56a22 22 0 0 1 -22 -22v-56a22 22 0 0 1 22 -22z" />
+    <group>
+        <clip-path android:pathData="M29 20h42a7 7 0 0 1 7 7v48a7 7 0 0 1 -7 7h-42a7 7 0 0 1 -7 -7v-48a7 7 0 0 1 7 -7z" />
+        <path android:pathData="M22 20h56v62h-56z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="50" android:startY="20" android:endX="50" android:endY="82">
+                    <item android:offset="0" android:color="#8A4FC4" />
+                    <item android:offset="0.6" android:color="#FF8F86" />
+                    <item android:offset="1" android:color="#FFC978" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#FFF1C4" android:pathData="M37 71a13 13 0 1 0 26 0a13 13 0 1 0 -26 0z" />
+        <path android:fillColor="#3B2A8C" android:pathData="M22 72h56v12h-56z" />
+        <path android:fillColor="#F4EFFF" android:pathData="M22 20h56v34h-56z" />
+        <path android:strokeColor="#B9AEEA" android:strokeWidth="2.6" android:pathData="M22 30.5h56M22 42h56" />
+    </group>
+    <path android:fillColor="#FFFFFF" android:pathData="M25.5 51h49a3.5 3.5 0 0 1 0 7h-49a3.5 3.5 0 0 1 0 -7z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M50 58v7M46 69a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+    <path android:fillColor="#ACA3FF" android:pathData="M22.5 14h55a5.5 5.5 0 0 1 0 11h-55a5.5 5.5 0 0 1 0 -11z" />
+</vector>
