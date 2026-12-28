@@ -20,9 +20,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +65,21 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
     val name = stringResource(R.string.lock_page)
     val unlock = stringResource(R.string.swipe_up)
     val phone by device.state.collectAsStateWithLifecycle()
+    // The middle part scrolls only when it is too long. At its end a further pull up unlocks too.
+    val list = rememberScrollState()
+    val further = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f && (available.y < 0 || lifted.value < 0)) scope.launch { lifted.snapTo((lifted.value + available.y).coerceIn(-3 * limit, 0f)) }
+                return Offset.Zero
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (lifted.value < -limit) actions.unlock(null)
+                lifted.animateTo(0f, tween(if (calm) 0 else 260))
+                return Velocity.Zero
+            }
+        }
+    }
     LaunchedEffect(Unit) { while (true) { if (device.awake) withContext(Dispatchers.Default) { device.refresh() }; delay(1000) } }
     ShadeLook(night, calm) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -82,7 +102,7 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
                         Network(bar.value.net, Color.White)
                         Battery(bar.value.battery, bar.value.plugged, Color.White)
                     }
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).fillMaxWidth().nestedScroll(further).verticalScroll(list, enabled = list.maxValue > 0), horizontalAlignment = Alignment.CenterHorizontally) {
                         BigClock(phone.alarm)
                         Spacer(Modifier.height(30.dp))
                         phone.song?.let { LockPlayer(it, device); Spacer(Modifier.height(10.dp)) }

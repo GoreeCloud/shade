@@ -109,11 +109,12 @@ ok "the page waits before the screen is on" "$(paged)" 1
 wake() { sh "svc power stayon true; input keyevent WAKEUP"; sleep 3; }
 wake; cap 29-lock-page 1; ok "the lock page is there" "$(paged)" 1; ok "Android's bar is behind it" "$(hidden)" ""
 sh "cmd uimode night yes" >/dev/null; cap 29-lock-night 4; sh "cmd uimode night no" >/dev/null; sleep 2
-sh "am start -n $K/.SamplePage --es kind over-lock" >/dev/null; sleep 3; ok "a call may lie in front of it" "$(paged)" 0; cap 29-over-lock; sh input keyevent BACK; sleep 4; ok "then the page is back" "$(paged)" 1
+sh "am start -n $K/.SamplePage --activity-clear-task --es kind over-lock" >/dev/null; sleep 3; ok "a call may lie in front of it" "$(paged)" 0; cap 29-over-lock; sh input keyevent BACK; sleep 4; ok "then the page is back" "$(paged)" 1
 sh "settings put global power_button_long_press 1; input keyevent --longpress POWER"; sleep 3; cap 29-power-menu; ok "the power menu may too" "$(paged)" 0; sh input keyevent BACK; sleep 4; ok "and the page comes back again" "$(paged)" 1
-sh input swipe 540 1900 540 1000 250; sleep 4; cap 29-pin; ok "a swipe up asks for the PIN" "$(paged)" 0; ok "and opens nothing" "$(shut)" deviceLocked=1
+sh input swipe 540 1900 540 1000 250; sleep 4; cap 29-pin; ok "a swipe up asks for the PIN" "$(paged)" 0; ok "the PIN page is there" "$(sh dumpsys window policy | grep -cE "^ +occluded=true")" 1; ok "and opens nothing" "$(shut)" deviceLocked=1
 sh "input text 9999; input keyevent ENTER"; sleep 3; ok "a wrong PIN stays out" "$(shut)" deviceLocked=1
 sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 4; cap 29-again; ok "back leads to the page" "$(paged)" 1
+sh "settings put system font_scale 2.0"; sleep 4; cap 29-large-letters 2; sh input swipe 540 1700 540 500 250; sleep 1; sh input swipe 540 1700 540 500 250; sleep 4; ok "a swipe up works with large letters too" "$(paged)" 0; sh input keyevent BACK; sh "settings put system font_scale 1.0"; sleep 5
 sh input tap 160 2210; sleep 3; echo "flashlight and corner: $(paged)"; sh input tap 920 2210; sleep 6; cap 29-camera; ok "the camera opens in front" "$(paged)" 0; ok "without unlocking" "$(shut)" deviceLocked=1
 sh input keyevent HOME; sleep 1; lock; wake
 sh input swipe 540 1900 540 1000 250; sleep 4; sh "input text 1234; input keyevent ENTER"; sleep 5; ok "the right PIN opens" "$(shut)" deviceLocked=0; ok "the page is away" "$(paged)" 0; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
