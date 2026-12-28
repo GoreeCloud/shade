@@ -50,7 +50,7 @@ internal interface LockActions {
 
 /** The approved lock page. It lies in front of Android's lock screen and cannot open anything by itself. */
 @Composable
-internal fun LockPage(device: Device, bar: State<BarState>, actions: LockActions) {
+internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<IntRange>>, barHeight: Int, actions: LockActions) {
     val context = LocalContext.current
     val night = isSystemInDarkTheme()
     val calm = remember { calm(context) }
@@ -72,9 +72,11 @@ internal fun LockPage(device: Device, bar: State<BarState>, actions: LockActions
                         ) { _, by -> scope.launch { lifted.snapTo((lifted.value + by).coerceIn(-3 * limit, 0f)) } }
                     },
             ) {
-                LockPicture(night)
-                Column(Modifier.fillMaxSize().graphicsLayer { translationY = lifted.value * .5f; alpha = 1f + lifted.value / (4 * limit) }.safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                LockPicture(night, moon = phone.song == null)
+                Column(Modifier.fillMaxSize().graphicsLayer { translationY = lifted.value * .5f; alpha = 1f + lifted.value / (4 * limit) }.navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val density = LocalDensity.current
+                    val (start, end) = with(density) { ends(LocalConfiguration.current.screenWidthDp.dp.roundToPx(), holes.value, 20.dp.roundToPx(), 8.dp.roundToPx()).let { it.first.toDp() to it.second.toDp() } }
+                    Row(Modifier.fillMaxWidth().height(with(density) { barHeight.toDp() }.coerceAtLeast(40.dp)).padding(start = start, end = end), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         if (bar.value.quiet) Icon(Symbols.Moon, stringResource(R.string.quiet_hours), Modifier.size(16.dp))
                         Spacer(Modifier.weight(1f))
                         Network(bar.value.net, Color.White)
@@ -103,7 +105,7 @@ internal fun LockPage(device: Device, bar: State<BarState>, actions: LockActions
 
 /** The sky over the water, as high as the screen. */
 @Composable
-internal fun LockPicture(night: Boolean) = Box(Modifier.fillMaxSize()) { Scene(853f, night) }
+internal fun LockPicture(night: Boolean, moon: Boolean = true) = Box(Modifier.fillMaxSize()) { Scene(853f, night, moon) }
 
 private fun glass(night: Boolean) = if (night) Color(0xD60D192E) else Color(0xD6122954)
 
@@ -163,7 +165,8 @@ private fun Rows(device: Device, most: Int, night: Boolean, actions: LockActions
 @Composable
 private fun words(row: LockRow, now: Long): Pair<String, String> = when (row.sign) {
     Sign.Message -> row.title to if (row.count == 1) stringResource(R.string.one_message) else stringResource(R.string.messages, row.count)
-    Sign.Missed -> row.title to if (row.count == 1) stringResource(R.string.missed_call) else stringResource(R.string.missed_calls, row.count)
+    // Some apps write "Missed call from Sam" as the title already.
+    Sign.Missed -> row.title to if (row.title.contains(stringResource(R.string.missed_call), ignoreCase = true)) row.appName else if (row.count == 1) stringResource(R.string.missed_call) else stringResource(R.string.missed_calls, row.count)
     Sign.Timer -> clockwork((row.end ?: now) - now + 999).let { if (row.title.isBlank()) it else stringResource(R.string.timer_with, row.title, it) } to stringResource(R.string.timer)
     Sign.App -> row.title to if (row.count == 1) stringResource(R.string.one_new) else stringResource(R.string.many_new, row.count)
     Sign.Quiet -> (if (row.count == 1) stringResource(R.string.quiet_one) else stringResource(R.string.quiet_many, row.count)) to row.apps.joinToString()

@@ -121,7 +121,7 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
             // Slow on purpose: new pages, notifications and calls are noticed at once in other ways.
             while (true) { readHoles(); readBehind(); readBar(); delay(1500) }
         }
-        if (edge == null) { watch?.cancel(); watch = null; look?.cancel(); bar.value = BarState() }
+        if (edge == null) { watch?.cancel(); watch = null; look?.cancel(); bar.value = bar.value.copy(behind = null) }
         if (!locked) { guard?.cancel(); guard = null; removePage() }
         else if (guard == null) guard = scope.launch {
             while (true) { checkPage(); if (page != null) readBar(); delay(if (power.isInteractive) 1000 else 5000) }
@@ -147,8 +147,9 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
 
     private fun addPage() {
         if (page != null) return
+        readHoles()
         val view = object : AbstractComposeView(this) {
-            @Composable override fun Content() = LockPage(device, bar, object : LockActions {
+            @Composable override fun Content() = LockPage(device, bar, holes, barHeight(), object : LockActions {
                 override fun unlock(key: String?) { if (!LockGate.start(this@ShadeService, key)) removePage() }
                 override fun camera() { awayUntil = SystemClock.elapsedRealtime() + 2500; if (device.camera()) removePage() else awayUntil = 0 }
             })

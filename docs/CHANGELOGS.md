@@ -1,5 +1,9 @@
 # Changelogs
 
+## 0.3.0-dev, in development
+- New: an own lock page, in front of Android's lock screen. Only Android can unlock, with the PIN or a finger.
+- Changed: the brightness in the status bar is written as 58%, so that it fits.
+
 ## 0.2.0-dev, in development
 - New: an own status bar. It shows the apps with something new in their colors, and a call, trouble, a timer, music or charging in one place.
 - Changed: blue instead of purple, called Clear sky.
@@ -15,6 +19,6 @@
 | Document control | Value |
 | --- | --- |
 | Status | In development |
-| Internal document revision | rev.3 |
+| Internal document revision | rev.4 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-27T22:41:23+00:00 |
+| Last edited | 2026-12-28T01:31:47+00:00 |

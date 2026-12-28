@@ -68,7 +68,7 @@ private fun shape(d: String): Path = PathParser().parsePathString(d).toPath()
 
 /** The sky over the water behind the clock, by day and by night. It is drawn on a 384 wide grid, [tall] high. */
 @Composable
-internal fun BoxScope.Scene(tall: Float, night: Boolean) {
+internal fun BoxScope.Scene(tall: Float, night: Boolean, withMoon: Boolean = true) {
     val y = (tall * .8f).toInt()
     val hills = shape("M0 ${y - 14}C40 ${y - 40} 70 ${y - 34} 104 ${y - 12}C140 ${y - 46} 176 ${y - 44} 214 ${y - 6}L236 ${y + 6}H0z")
     val far = shape("M384 ${y - 30}C350 ${y - 36} 330 ${y - 8} 300 ${y - 2}L250 ${y + 4}H384z")
@@ -90,7 +90,7 @@ internal fun BoxScope.Scene(tall: Float, night: Boolean) {
                 val even = high / wide
                 if (night) {
                     for ((sx, sy, r) in STARS) drawOval(Color.White, Offset(sx - r * even, sy * tall / 200 - r), Size(2 * r * even, 2 * r), alpha = .8f)
-                    translate(if (tall > 400) 192f else 306f, if (tall < 200) 86f else if (tall > 400) 560f else 112f) { scale(even, 1f, Offset.Zero) { drawPath(moon, Color(0xFFF0F5FE)) } }
+                    if (withMoon) translate(if (tall > 400) 192f else 306f, if (tall < 200) 86f else if (tall > 400) 560f else 112f) { scale(even, 1f, Offset.Zero) { drawPath(moon, Color(0xFFF0F5FE)) } }
                 } else drawOval(Color(0xFFFFE9B0), Offset(286 - 38 * even, y - 48f), Size(76 * even, 76f))
                 drawPath(hills, hill); drawPath(far, hill); drawPath(near, front)
                 drawRect(sea, Offset(0f, y.toFloat()), Size(384f, tall - y + 2))

@@ -1,6 +1,6 @@
 # Implemented features
 
-Built up to version 0.2.0-dev. The evidence is the check of the pull request that added each part: unit tests, a check of the finished app file, and a walk through every page on an Android 17 emulator. Version 0.1.0-dev runs on a OnePlus Nord N200 since December 27, 2026. **The status bar has not been on a real phone yet.**
+Built up to version 0.3.0-dev. The evidence is the check of the pull request that added each part: unit tests, a check of the finished app file, and a walk through every page on an Android 17 emulator. Version 0.2.0-dev runs on a OnePlus Nord N200 since December 27, 2026. **The lock page has not been on a real phone yet.**
 
 | Area | What it does |
 | --- | --- |
@@ -16,10 +16,13 @@ Built up to version 0.2.0-dev. The evidence is the check of the pull request tha
 | Status bar | The time, a moon in quiet hours, up to three apps with something new, Wi-Fi or mobile data, and the battery with its number. Turns dark on a light page and leaves when an app fills the screen |
 | What is going on | One of these in the bar, the most important first: a call, trouble that a GoreeCloud app reports, a timer, music, charging with the time when it is full. A tap opens it |
 | Fingers on the bar | Down opens the shade, along it changes the brightness, two taps lock the phone |
+| Lock page | Clock, date, the next alarm of the next 24 hours, music with its progress, up to four lines with people and apps, flashlight and camera. A swipe up or a tap on a line asks Android to unlock |
+| Stepping aside | For a call, an alarm, the camera and the power menu |
 | Look | Clear sky, blue, in light and dark, Figtree, larger letters, no movement when animations are off |
 
 ## Known limits
-- On the lock screen Android's own shade and status bar stay.
+- The lock page hides Android's volume slider. The buttons still change the volume.
+- The shade does not open on the lock page.
 - The status bar shows no signal strength, and no sign of its own for Bluetooth, vibration, VPN or location.
 - A timer or call shows only when its app gives Android the time in the usual way. GoreeCloud Notify does not mark server trouble yet.
 - Airplane mode, hotspot and battery saver open Android's page.
@@ -30,6 +33,6 @@ Built up to version 0.2.0-dev. The evidence is the check of the pull request tha
 | Document control | Value |
 | --- | --- |
 | Status | In development |
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-27T22:41:23+00:00 |
+| Last edited | 2026-12-28T01:31:47+00:00 |

@@ -18,7 +18,7 @@ internal enum class Secrecy { Nothing, OnlyApps, Names }
 internal enum class Sign { Message, Missed, Timer, App, Quiet, More }
 
 /** One line on the lock page. It says who or which app, never what. [key] opens it after the unlock. */
-internal data class LockRow(val sign: Sign, val key: String?, val title: String, val count: Int = 1, val app: String = "", val end: Long? = null, val apps: List<String> = emptyList())
+internal data class LockRow(val sign: Sign, val key: String?, val title: String, val count: Int = 1, val app: String = "", val end: Long? = null, val apps: List<String> = emptyList(), val appName: String = "")
 
 /**
  * People and calls first, then a timer, then GoreeCloud and other apps. The same name or app gets one line.
@@ -32,7 +32,7 @@ internal fun lockRows(notes: List<Note>, titles: Map<String, String>, names: Map
     val timers = open.filter { it.kind == Kind.Timer && (it.moment ?: 0L) > now }.sortedBy { it.moment }
     val used = timers.map { it.key }.toSet()
     fun together(list: List<Note>, sign: (Note) -> Sign, title: (Note) -> String) = list.filter { it.key !in used }.groupBy { sign(it) to title(it) }
-        .map { (what, all) -> LockRow(what.first, all.first().key, what.second, all.size, all.first().app) to all }
+        .map { (what, all) -> LockRow(what.first, all.first().key, what.second, all.size, all.first().app, appName = name(all.first())) to all }
     val loud = if (secrecy == Secrecy.Names) together(s.people, { if (it.kind == Kind.Missed) Sign.Missed else Sign.Message }) { titles[it.key]?.ifBlank { null } ?: name(it) } +
         timers.map { LockRow(Sign.Timer, it.key, titles[it.key].orEmpty(), app = it.app, end = it.moment) to listOf(it) } + together(s.own + s.more, { Sign.App }, ::name)
     else together(s.people + s.own + s.more, { Sign.App }, ::name) + timers.map { LockRow(Sign.Timer, it.key, "", app = it.app, end = it.moment) to listOf(it) }
