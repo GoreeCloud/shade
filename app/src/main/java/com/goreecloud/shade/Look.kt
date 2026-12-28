@@ -90,7 +90,7 @@ internal fun BoxScope.Scene(tall: Float, night: Boolean) {
                 val even = high / wide
                 if (night) {
                     for ((sx, sy, r) in STARS) drawOval(Color.White, Offset(sx - r * even, sy * tall / 200 - r), Size(2 * r * even, 2 * r), alpha = .8f)
-                    translate(306f, if (tall < 200) 86f else 112f) { scale(even, 1f, Offset.Zero) { drawPath(moon, Color(0xFFF0F5FE)) } }
+                    translate(if (tall > 400) 192f else 306f, if (tall < 200) 86f else if (tall > 400) 560f else 112f) { scale(even, 1f, Offset.Zero) { drawPath(moon, Color(0xFFF0F5FE)) } }
                 } else drawOval(Color(0xFFFFE9B0), Offset(286 - 38 * even, y - 48f), Size(76 * even, 76f))
                 drawPath(hills, hill); drawPath(far, hill); drawPath(near, front)
                 drawRect(sea, Offset(0f, y.toFloat()), Size(384f, tall - y + 2))

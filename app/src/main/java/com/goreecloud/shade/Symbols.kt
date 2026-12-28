@@ -49,6 +49,8 @@ internal object Symbols {
 
     val Bolt = symbol("f|M13.500 2.500L5 13.500h5.500L9.500 21.500 19 10h-6z")
     val Timer = symbol("2|M4.5 13.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0z", "2|M12 9.500v4M9.500 3h5")
+    val Swipe = symbol("2|M7 13l5-5 5 5M7 18.500l5-5 5 5")
+    val Camera = symbol("2|M4 8h4l1.500-2.500h5L16 8h4v11H4z", "2|M8.8 13.2a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0z")
     val Call = symbol("f|M7.500 4L10 8.500 8 10.500a12 12 0 0 0 5.500 5.500l2-2L20 16.500V19a1.800 1.800 0 0 1-2 1.800A15 15 0 0 1 3.200 6 1.800 1.800 0 0 1 5 4z")
 
     private fun symbol(vararg parts: String): ImageVector =

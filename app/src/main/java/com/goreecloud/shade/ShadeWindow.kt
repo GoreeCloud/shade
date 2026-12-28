@@ -241,7 +241,7 @@ private fun rememberPicture(key: Any?, load: () -> android.graphics.drawable.Dra
 }
 
 @Composable
-private fun AppIcon(app: String, size: Dp) {
+internal fun AppIcon(app: String, size: Dp) {
     val context = LocalContext.current
     val picture = rememberPicture(app) { context.packageManager.getApplicationIcon(app) }
     Box(Modifier.size(size)) { picture?.let { Image(it, null, Modifier.fillMaxSize().clip(RoundedCornerShape(size * .3f))) } }
@@ -249,7 +249,7 @@ private fun AppIcon(app: String, size: Dp) {
 
 /** A person's picture, or the first letter of the name on a color that stays the same for that name. */
 @Composable
-private fun Face(entry: Entry, size: Dp) {
+internal fun Face(entry: Entry, size: Dp) {
     val context = LocalContext.current
     val large = entry.picture
     val picture = if (large == null) null else rememberPicture(entry.source.key to entry.source.postTime) { large.loadDrawable(context) }
@@ -258,7 +258,7 @@ private fun Face(entry: Entry, size: Dp) {
         Text(entry.title.trim().firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = (size.value * .4f).sp, fontWeight = FontWeight.Bold)
     }
 }
-private val FACES = listOf(Color(0xFFA43F1D), Color(0xFF00697A), Color(0xFF7A5A00), Color(0xFF2B6A3F), Color(0xFF8A2F5B), Color(0xFF345CA8))
+internal val FACES = listOf(Color(0xFFA43F1D), Color(0xFF00697A), Color(0xFF7A5A00), Color(0xFF2B6A3F), Color(0xFF8A2F5B), Color(0xFF345CA8))
 
 @Composable
 private fun ago(time: Long): String {

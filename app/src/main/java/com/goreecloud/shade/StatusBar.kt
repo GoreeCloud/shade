@@ -135,12 +135,7 @@ private fun Bar(state: BarState, holes: List<IntRange>, sliding: Float?, pillAt:
                 }
                 if (hole != null) Spacer(Modifier.weight(1f))
                 Row(Modifier.padding(start = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    when (state.net) {
-                        Net.Wifi -> Icon(Symbols.Wifi, stringResource(R.string.wifi), Modifier.size(17.dp), ink)
-                        Net.Mobile -> Icon(Symbols.Data, stringResource(R.string.mobile_data), Modifier.size(17.dp), ink)
-                        Net.Airplane -> Icon(Symbols.Plane, stringResource(R.string.airplane), Modifier.size(17.dp), ink)
-                        Net.None -> Unit
-                    }
+                    Network(state.net, ink)
                     Battery(state.battery, state.plugged, ink)
                 }
             }
@@ -148,11 +143,22 @@ private fun Bar(state: BarState, holes: List<IntRange>, sliding: Float?, pillAt:
     }
 }
 
+@Composable
+internal fun Network(net: Net, ink: Color) {
+    val (icon, name) = when (net) {
+        Net.Wifi -> Symbols.Wifi to R.string.wifi
+        Net.Mobile -> Symbols.Data to R.string.mobile_data
+        Net.Airplane -> Symbols.Plane to R.string.airplane
+        Net.None -> return
+    }
+    Icon(icon, stringResource(name), Modifier.size(17.dp), ink)
+}
+
 /** The approved bar shows 6:42, without AM or PM. */
-private fun short(time: String) = time.filter { it.isDigit() || it == ':' || it == '.' }.ifEmpty { time }
+internal fun short(time: String) = time.filter { it.isDigit() || it == ':' || it == '.' }.ifEmpty { time }
 
 @Composable
-private fun minute(): State<Long> = produceState(System.currentTimeMillis()) {
+internal fun minute(): State<Long> = produceState(System.currentTimeMillis()) {
     while (true) { value = System.currentTimeMillis(); delay(60_000 - value % 60_000 + 20) }
 }
 
@@ -202,7 +208,7 @@ private fun AppSign(app: String) {
 
 /** The number stands inside the battery, and turns its color where the battery is full. */
 @Composable
-private fun Battery(level: Int, plugged: Boolean, ink: Color) {
+internal fun Battery(level: Int, plugged: Boolean, ink: Color) {
     val name = stringResource(R.string.battery, level)
     val fill = if (plugged) Color(0xFF95E0BB) else if (level <= 20) Color(0xFFE07A00) else ink
     val inside = if (fill == ink && ink.red > .5f) Ink else if (fill == ink) Color.White else Ink
