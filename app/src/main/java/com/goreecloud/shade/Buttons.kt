@@ -32,7 +32,7 @@ import kotlinx.coroutines.delay
 /** All buttons. A tap changes something here, press and hold opens Android's page about it. */
 @Composable
 internal fun Buttons(device: Device, hide: () -> Unit, back: () -> Unit, system: (Int) -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val context = LocalContext.current
     val phone by device.state.collectAsStateWithLifecycle()
     // Large letters get fewer buttons beside each other, so that no word is cut in two.
@@ -94,7 +94,7 @@ private fun SideBySide(below: Boolean, first: @Composable (Modifier) -> Unit, se
 
 @Composable
 private fun RowScope.Upright(icon: ImageVector, name: String, value: Float, change: (Float) -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     var held by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(held) { if (held != null) { delay(900); held = null } }
     val shown = held ?: value
@@ -111,7 +111,7 @@ private fun RowScope.Upright(icon: ImageVector, name: String, value: Float, chan
 
 @Composable
 private fun Wide(icon: ImageVector, name: Int, on: Boolean, hold: () -> Unit, click: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val word = stringResource(name)
     val state = stringResource(if (on) R.string.on else R.string.off)
     val ink = if (on) c.onInk else c.ink
@@ -126,7 +126,7 @@ private fun Wide(icon: ImageVector, name: Int, on: Boolean, hold: () -> Unit, cl
 /** A round button that is on gets squarer corners, so that color is not the only sign. */
 @Composable
 private fun Small(modifier: Modifier, icon: ImageVector, name: String, on: Boolean?, hold: () -> Unit = {}, lit: Boolean = on == true, click: () -> Unit) {
-    val c = LocalDusk.current
+    val c = LocalSky.current
     val label = if (on == null) name else stringResource(R.string.state, name, stringResource(if (on) R.string.on else R.string.off))
     Column(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         Tap(Modifier.size(60.dp, 56.dp).clip(RoundedCornerShape(if (lit) 18.dp else 28.dp)).background(if (lit) c.on else c.tone), label, on, hold, click) { Icon(icon, null, Modifier.size(26.dp), if (lit) c.onInk else c.ink) }

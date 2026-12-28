@@ -47,6 +47,10 @@ internal object Symbols {
     val Server = symbol("2|M6 4.5h12a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2z", "2|M6 13.5h12a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2z", "2.600|M8 7.500h.01M8 16.500h.01")
     val Bell = symbol("f|M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z", "2|M10 20.5h4")
 
+    val Bolt = symbol("f|M13.500 2.500L5 13.500h5.500L9.500 21.500 19 10h-6z")
+    val Timer = symbol("2|M4.5 13.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0z", "2|M12 9.500v4M9.500 3h5")
+    val Call = symbol("f|M7.500 4L10 8.500 8 10.500a12 12 0 0 0 5.500 5.500l2-2L20 16.500V19a1.800 1.800 0 0 1-2 1.800A15 15 0 0 1 3.200 6 1.800 1.800 0 0 1 5 4z")
+
     private fun symbol(vararg parts: String): ImageVector =
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
             for (part in parts) {

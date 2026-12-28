@@ -12,13 +12,13 @@ None of these works yet.
 | Next appointment beside the clock | Works with GoreeCloud Calendar, and only when allowed |
 | Buttons of GoreeCloud apps: sync, freeze, ask AI, remote access | Each works with its app and is hidden without it |
 | State of your servers | Comes from Notify |
-| Own status bar and own lock screen | Drawings approved, and tested on the phone |
+| Own lock screen | Drawings are approved. Tested on the phone, and Android's PIN stays the only way in |
 | At least two own animations | A moving preview is approved first |
 | More languages | Every text can be translated |
 
 | Document control | Value |
 | --- | --- |
 | Status | In development |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-27T06:19:03+00:00 |
+| Last edited | 2026-12-27T22:41:23+00:00 |

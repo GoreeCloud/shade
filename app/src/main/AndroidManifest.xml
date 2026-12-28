@@ -4,6 +4,10 @@
 
     <!-- Turns Android's own shade off while Shade runs. Only a part of the system can hold it. -->
     <uses-permission android:name="android.permission.STATUS_BAR" tools:ignore="ProtectedPermissions" />
+    <!-- Asks Android whether the page behind the status bar is light, and whether an app fills the whole screen -->
+    <uses-permission android:name="android.permission.DUMP" tools:ignore="ProtectedPermissions" />
+    <!-- Wi-Fi, mobile data or VPN in the status bar and on the buttons -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The buttons -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />

@@ -13,7 +13,6 @@ import android.graphics.PixelFormat
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -31,10 +30,19 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Holds the shade above other apps. It never looks at what is on the screen.
- * If it stops for any reason, Android takes its own shade back by itself.
+ * Holds the shade and the status bar above other apps. It never looks at what is on the screen.
+ * If it stops for any reason, Android takes its own shade and bar back by itself.
  */
 class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
@@ -44,7 +52,13 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
 
     private lateinit var windows: WindowManager
     private lateinit var device: Device
-    private var edge: View? = null
+    private var edge: StatusBar? = null
+    private val bar = mutableStateOf(BarState())
+    private val holes = mutableStateOf(emptyList<IntRange>())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var watch: Job? = null
+    private var look: Job? = null
+    private var unlocking: Job? = null
     private var shown: View? = null
     /** False while the shade is on its way out. The window goes away after the movement. */
     private val open = mutableStateOf(false)
@@ -62,6 +76,7 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         registerReceiver(screen, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
         }, RECEIVER_NOT_EXPORTED)
+        scope.launch { combine(NotificationReader.entries, NotificationReader.quietNow) { _, _ -> }.collect { if (watch != null) readBar() } }
         follow()
         Log.i(TAG, "started")
     }
@@ -69,24 +84,55 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != Intent.ACTION_SCREEN_ON && intent.action != Intent.ACTION_USER_PRESENT) remove()
-            if (intent.action != Intent.ACTION_CLOSE_SYSTEM_DIALOGS) follow()
+            if (intent.action == Intent.ACTION_CLOSE_SYSTEM_DIALOGS) return
+            follow()
+            // Android says that the person is there a moment before the lock is really gone, so one look is not enough.
+            unlocking?.cancel()
+            if (intent.action != Intent.ACTION_SCREEN_OFF) unlocking = scope.launch { while (edge == null) { delay(300); if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) follow() } }
         }
     }
 
-    /** On the lock screen Android's own shade stays. Everywhere else ours takes its place. */
+    /** On the lock screen Android's own shade and bar stay. Everywhere else ours take their place. */
     private fun follow() {
         val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        val ours = !locked && androidShade(off = true)
-        if (locked) androidShade(off = false)
+        val ours = !locked && android(off = true)
+        if (locked) android(off = false)
         if (ours && edge == null) addEdge()
         if (!ours) { edge?.let { runCatching { windows.removeView(it) } }; edge = null }
+        if (edge != null && watch == null) watch = scope.launch {
+            // Slow on purpose: new pages, notifications and calls are noticed at once in other ways.
+            while (true) { readHoles(); readBehind(); readBar(); delay(1500) }
+        }
+        if (edge == null) { watch?.cancel(); watch = null; look?.cancel(); bar.value = BarState() }
     }
 
-    /** The one hidden call of Shade. Without it Android's shade would open together with ours. */
+    private suspend fun readBar() {
+        val new = withContext(Dispatchers.Default) { device.forBar() }
+        bar.value = new.copy(behind = bar.value.behind)
+    }
+
+    private suspend fun readBehind() {
+        val old = bar.value.behind
+        val new = withContext(Dispatchers.IO) { WindowReport.read() }
+        if (new == old || edge == null) return
+        bar.value = bar.value.copy(behind = new)
+        // Android's bar goes away only when ours can stand in its place.
+        if ((new == null) != (old == null)) android(off = true)
+        if (new?.shown != old?.shown) edge?.let { runCatching { windows.updateViewLayout(it, stripPlace()) } }
+    }
+
+    /** Another page came to the front. The bar looks a few times, because pages fade in. */
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (watch == null) return
+        look?.cancel()
+        look = scope.launch { for (wait in longArrayOf(0, 220, 500)) { delay(wait); readBehind() } }
+    }
+
+    /** A hidden call. Without it Android's shade would open together with ours, and two status bars would lie on top of each other. */
     @SuppressLint("WrongConstant", "PrivateApi", "BlockedPrivateApi")
-    private fun androidShade(off: Boolean): Boolean = runCatching {
-        val bar = getSystemService("statusbar") ?: return false
-        bar.javaClass.getMethod("disable", Int::class.javaPrimitiveType).invoke(bar, if (off) DISABLE_EXPAND else 0)
+    private fun android(off: Boolean): Boolean = runCatching {
+        val service = getSystemService("statusbar") ?: return false
+        service.javaClass.getMethod("disable", Int::class.javaPrimitiveType).invoke(service, if (!off) 0 else if (bar.value.behind == null) NO_SHADE else NO_SHADE or NO_BAR)
         true
     }.getOrElse { Log.w(TAG, "Android's shade could not be changed: ${(it.cause ?: it).javaClass.simpleName}"); false }
 
@@ -98,26 +144,29 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
 
     private fun barHeight(): Int = windows.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top.coerceAtLeast((24 * resources.displayMetrics.density).toInt())
 
-    /** An invisible strip over the status bar that feels the pull. */
-    @SuppressLint("ClickableViewAccessibility")
+    /** While an app fills the whole screen, only a thin edge is left for the pull, so that the app gets its touches. */
+    private fun stripPlace() = place(if (bar.value.behind?.shown == false) (12 * resources.displayMetrics.density).toInt() else barHeight(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+
+    /** The camera holes that lie in the bar. */
+    private fun readHoles() {
+        val height = barHeight()
+        holes.value = windows.currentWindowMetrics.windowInsets.displayCutout?.boundingRects.orEmpty().filter { !it.isEmpty && it.top < height }.map { it.left..it.right }
+    }
+
+    /** The bar at the top. It shows itself as soon as it knows what lies behind it. */
     private fun addEdge() {
-        val limit = 24 * resources.displayMetrics.density
-        var start = 0f
-        var middle = false
-        val strip = View(this).apply {
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            setOnTouchListener { _, e ->
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { start = e.rawY; middle = false }
-                    MotionEvent.ACTION_POINTER_DOWN -> middle = true
-                    MotionEvent.ACTION_MOVE, MotionEvent.ACTION_CANCEL ->
-                        if (opens(start, e.rawY, e.actionMasked == MotionEvent.ACTION_CANCEL, limit)) show(buttons = middle)
-                }
-                true
-            }
-        }
-        runCatching { windows.addView(strip, place(barHeight(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)); edge = strip }
-            .onFailure { androidShade(off = false); Log.w(TAG, "no place for the strip") }
+        readHoles()
+        val strip = StatusBar(this, bar, holes, object : BarActions {
+            override fun pull(buttons: Boolean) = show(buttons)
+            override fun lock() { performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }
+            override fun brightness(share: Float) { device.brightness(share) }
+            override fun brightnessNow() = device.brightnessNow()
+            override fun openLive() = openLive(bar.value.live, device, this@ShadeService)
+        })
+        strip.setViewTreeLifecycleOwner(this)
+        strip.setViewTreeSavedStateRegistryOwner(this)
+        runCatching { windows.addView(strip, stripPlace().apply { title = "Shade status bar" }); edge = strip }
+            .onFailure { android(off = false); Log.w(TAG, "no place for the bar") }
     }
 
     /** One finger shows the notifications, two fingers show the buttons. */
@@ -158,26 +207,28 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        edge?.let { runCatching { windows.updateViewLayout(it, place(barHeight(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)) } }
+        edge?.let { readHoles(); runCatching { windows.updateViewLayout(it, stripPlace()) } }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
         runCatching { unregisterReceiver(screen) }
         remove()
         edge?.let { runCatching { windows.removeView(it) } }; edge = null
-        androidShade(off = false)
+        android(off = false)
+        scope.cancel()
         if (::device.isInitialized) device.close()
         registry.currentState = Lifecycle.State.DESTROYED
-        Log.i(TAG, "stopped, Android's shade is back")
+        Log.i(TAG, "stopped, Android's shade and bar are back")
         return super.onUnbind(intent)
     }
 
     internal companion object {
         private const val TAG = "Shade"
-        private const val DISABLE_EXPAND = 0x00010000
+        private const val NO_SHADE = 0x00010000
+        /** Its notification icons, system icons, clock and call */
+        private const val NO_BAR = 0x00020000 or 0x00100000 or 0x00800000 or 0x04000000
         /** Set by an open sheet, so that the back gesture closes the sheet first. */
         var goBack: (() -> Boolean)? = null
     }

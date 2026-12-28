@@ -1,6 +1,6 @@
 # GoreeCloud Shade
 
-**Your notifications and buttons, in your own look.**
+**Your notifications, buttons and status bar, in your own look.**
 
 Shade takes the place of the notification shade on phones with LineageOS. One pull from the top edge shows your notifications, grouped by what matters: people first, then GoreeCloud, then other apps. The buttons that you use most stay at the bottom, in reach of your thumb.
 
@@ -16,18 +16,20 @@ It is free and open source. It has no internet access, no account, no ads and no
 - Music with back, pause and next
 - Wi-Fi, Bluetooth, quiet hours, light and rotation at the bottom, with the brightness
 - All buttons on a second page: volume, mobile data, dark theme, screenshot, lock, power and more
+- Your own status bar: the apps with something new in their own colors, and one place for what is going on now, such as a call, a timer, music or the battery
+- Slide along the status bar for the brightness, tap it twice to lock the phone
 - Light and dark, and no movement for people who switched animations off
 
 ## What Android does not allow
 
 - Airplane mode, the hotspot and the battery saver open Android's own page. An app may not switch them.
-- On the lock screen Android's own shade stays.
+- On the lock screen Android's own shade and status bar stay.
 
 ## How it gets on a phone
 
-Shade must be a part of the system, because only then may it switch Android's shade off. A normal installation is not enough. [LineageOS Mods](https://github.com/GoreeCloud/lineage-os-mods) puts it there through the recovery of the phone. That is planned and not ready yet.
+Shade must be a part of the system, because only then may it switch Android's shade off. A normal installation is not enough. [LineageOS Mods](https://github.com/GoreeCloud/lineage-os-mods) puts it there through the recovery of the phone, and has done so on one phone since December 27, 2026.
 
-If Shade stops or is switched off, Android's own shade comes back by itself. Switch it off under Settings, Accessibility, Shade.
+If Shade stops or is switched off, Android's own shade and status bar come back by themselves. Switch it off under Settings, Accessibility, Shade.
 
 ## Setup for developers
 
@@ -57,6 +59,6 @@ python3 ci/check_apk.py "$ANDROID_HOME/build-tools/36.0.0/aapt2" app/build/outpu
 | Document control | Value |
 | --- | --- |
 | Status | In development |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-27T06:19:03+00:00 |
+| Last edited | 2026-12-27T22:41:23+00:00 |

@@ -47,11 +47,12 @@ internal class Entry(val note: Note, val source: StatusBarNotification, context:
 
 /** Reads the notifications of this phone. They stay in memory: nothing is saved, logged or sent. */
 class NotificationReader : NotificationListenerService() {
-    override fun onListenerConnected() { reader = this; connected.value = true; refresh() }
+    override fun onListenerConnected() { reader = this; connected.value = true; quietNow.value = isQuiet(); refresh() }
     override fun onListenerDisconnected() { reader = null; connected.value = false; entries.value = emptyList() }
     override fun onDestroy() { onListenerDisconnected(); super.onDestroy() }
     override fun onNotificationPosted(sbn: StatusBarNotification?) = refresh()
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
+    override fun onInterruptionFilterChanged(interruptionFilter: Int) { quietNow.value = isQuiet() }
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) = refresh()
 
     private fun refresh() {
@@ -62,11 +63,20 @@ class NotificationReader : NotificationListenerService() {
             if (!ranks.getRanking(sbn.key, rank) || rank.isSuspended) return@mapNotNull null
             val n = sbn.notification
             val messages = n.extras.containsKey(Notification.EXTRA_MESSAGES)
+            val own = sbn.packageName == "com.goreecloud" || sbn.packageName.startsWith("com.goreecloud.")
+            val clock = n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)
+            val down = clock && n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
+            val kind = when {
+                n.category == Notification.CATEGORY_CALL && sbn.isOngoing -> Kind.Call
+                own && n.category == Notification.CATEGORY_ERROR -> Kind.Trouble
+                down -> Kind.Timer
+                else -> Kind.Plain
+            }
             val note = Note(
                 key = sbn.key, app = sbn.packageName, group = sbn.groupKey.takeIf { sbn.isGroup }, summary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
                 conversation = messages || rank.isConversation || n.category in PEOPLE,
                 silent = rank.importance <= NotificationManager.IMPORTANCE_LOW, media = n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
-                time = sbn.postTime, rank = rank.rank,
+                time = sbn.postTime, rank = rank.rank, kind = kind, moment = n.`when`.takeIf { clock && it > 0 },
             )
             // An app may draw its notification itself and leave out the words. It is shown with the app's name. Only an empty cover of a group stays away.
             Entry(note, sbn, this).takeIf { !note.summary || note.media || it.title.isNotEmpty() || it.text.isNotEmpty() }
@@ -76,6 +86,7 @@ class NotificationReader : NotificationListenerService() {
     internal companion object {
         val entries = MutableStateFlow<List<Entry>>(emptyList())
         val connected = MutableStateFlow(false)
+        val quietNow = MutableStateFlow(false)
         private var reader: NotificationReader? = null
         private val PEOPLE = setOf(Notification.CATEGORY_MESSAGE, Notification.CATEGORY_CALL, Notification.CATEGORY_MISSED_CALL)
 
