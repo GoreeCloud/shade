@@ -21,7 +21,7 @@ Built up to version 0.3.0-dev. The evidence is the check of the pull request tha
 | Look | Clear sky, blue, in light and dark, Figtree, larger letters, no movement when animations are off |
 
 ## Known limits
-- The December 28 hosted walk-through failed the twice-size font swipe check; regular PIN, wrong PIN, camera and fingerprint checks passed. The drag accumulation candidate still needs hosted verification.
+- The December 28 hosted walk-through failed the twice-size font swipe check; regular PIN, wrong PIN, camera and fingerprint checks passed. The December 29 run passed the twice-size font swipe and locked-state checks, but failed the normal-size swipe; the separate drag-path candidate still needs hosted verification.
 - The lock page hides Android's volume slider. The buttons still change the volume.
 - The shade does not open on the lock page.
 - The status bar shows no signal strength, and no sign of its own for Bluetooth, vibration, VPN or location.
@@ -34,6 +34,6 @@ Built up to version 0.3.0-dev. The evidence is the check of the pull request tha
 | Document control | Value |
 | --- | --- |
 | Status | In development |
-| Internal document revision | rev.4 |
+| Internal document revision | rev.5 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-29T10:02:00+00:00 |
+| Last edited | 2026-12-29T10:32:00+00:00 |

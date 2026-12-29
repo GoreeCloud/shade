@@ -61,7 +61,7 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
     val night = isSystemInDarkTheme()
     val calm = remember { calm(context) }
     val scope = rememberCoroutineScope()
-    var pulled by remember { mutableFloatStateOf(0f) }
+    var pull by remember { mutableStateOf(LockPull()) }
     var returning by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf<Job?>(null) }
     val currentActions by rememberUpdatedState(actions)
@@ -71,20 +71,23 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
     val phone by device.state.collectAsStateWithLifecycle()
     // Drag deltas are accumulated synchronously on the UI thread. If every
     // delta launches an animation, the release can observe an old position.
-    fun move(by: Float) {
+    fun move(source: PullSource, by: Float) {
         settling?.cancel()
         returning = 0f
-        pulled = lockLift(pulled, by, limit)
+        pull = pull.moved(source, by, limit)
     }
-    fun release(ask: Boolean) {
-        // Reset the decision state before any asynchronous animation or request.
-        // A second release cannot reuse the distance of the previous gesture.
-        if (ask && pulled == 0f && settling?.isActive == true) return
-        val distance = pulled
-        pulled = 0f
+    fun release(source: PullSource, ask: Boolean) {
+        // Only end the gesture path that owns this callback. In particular,
+        // cancellation of the parent must not erase the scroll's overshoot.
+        val distance = pull.distance(source)
+        pull = pull.ended(source)
+        if (distance == 0f) return
         settling?.cancel()
-        returning = if (ask && !calm) distance else 0f
-        if (ask && lockPullRequestsPin(distance, limit)) currentActions.unlock(null)
+        returning = if (ask && !calm && pull.visible == 0f) distance else 0f
+        if (ask && lockPullRequestsPin(distance, limit)) {
+            pull = LockPull()
+            currentActions.unlock(null)
+        }
         if (returning != 0f) settling = scope.launch {
             animate(returning, 0f, animationSpec = tween(260)) { value, _ -> returning = value }
         }
@@ -94,11 +97,11 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
     val further = remember(limit, calm) {
         object : NestedScrollConnection {
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y != 0f && (available.y < 0 || pulled < 0)) move(available.y)
+                if (source == NestedScrollSource.UserInput && available.y != 0f && (available.y < 0 || pull.scroll < 0)) move(PullSource.Scroll, available.y)
                 return Offset.Zero
             }
             override suspend fun onPreFling(available: Velocity): Velocity {
-                release(true)
+                release(PullSource.Scroll, true)
                 return Velocity.Zero
             }
         }
@@ -110,13 +113,13 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
                 Modifier.fillMaxSize().semantics { paneTitle = name; onClick(unlock) { actions.unlock(null); true } }
                     .pointerInput(limit, calm) {
                         detectVerticalDragGestures(
-                            onDragEnd = { release(true) },
-                            onDragCancel = { release(false) },
-                        ) { _, by -> move(by) }
+                            onDragEnd = { release(PullSource.Direct, true) },
+                            onDragCancel = { release(PullSource.Direct, false) },
+                        ) { _, by -> move(PullSource.Direct, by) }
                     },
             ) {
                 LockPicture(night, moon = phone.song == null)
-                Column(Modifier.fillMaxSize().graphicsLayer { val lift = pulled + returning; translationY = lift * .5f; alpha = 1f + lift / (4 * limit) }.navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxSize().graphicsLayer { val lift = minOf(pull.visible, returning); translationY = lift * .5f; alpha = 1f + lift / (4 * limit) }.navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                     val density = LocalDensity.current
                     val (start, end) = with(density) { ends(LocalConfiguration.current.screenWidthDp.dp.roundToPx(), holes.value, 20.dp.roundToPx(), 8.dp.roundToPx()).let { it.first.toDp() to it.second.toDp() } }
                     Row(Modifier.fillMaxWidth().height(with(density) { barHeight.toDp() }.coerceAtLeast(40.dp)).padding(start = start, end = end), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {

@@ -2,7 +2,7 @@
 
 ## 0.3.0-dev, in development
 - New: an own lock page, in front of Android's lock screen. Only Android can unlock, with the PIN or a finger.
-- Candidate fix: accumulate lock-page drag distance before asking Android to unlock, so the release does not read an outdated animation position. The twice-size font test now also checks the PIN page and locked state. Hosted requalification is pending.
+- Candidate fix: accumulate lock-page drag distance before asking Android to unlock, so the release does not read an outdated animation position. The twice-size font test now also checks the PIN page and locked state. The next hosted run passed the large-text swipe and locked-state checks but failed the normal swipe. Keep the parent drag and scroll-edge drag distances independent so cancellation of one cannot erase the other; another hosted run is pending.
 - Changed: the brightness in the status bar is written as 58%, so that it fits.
 
 ## 0.2.0-dev, in development
@@ -20,6 +20,6 @@
 | Document control | Value |
 | --- | --- |
 | Status | In development |
-| Internal document revision | rev.5 |
+| Internal document revision | rev.6 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-29T10:02:00+00:00 |
+| Last edited | 2026-12-29T10:32:00+00:00 |

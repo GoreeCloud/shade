@@ -39,6 +39,25 @@ class LockPartsTest {
         assertEquals(-270f, lockLift(0f, -1000f, 90f), 0f)
     }
 
+    @Test fun parentCancellationDoesNotEraseTheScrollPull() {
+        var pull = LockPull().moved(PullSource.Direct, -10f, 90f)
+        repeat(12) { pull = pull.moved(PullSource.Scroll, -10f, 90f) }
+        pull = pull.ended(PullSource.Direct)
+        assertEquals(0f, pull.direct, 0f)
+        assertEquals(-120f, pull.visible, 0f)
+        assertEquals(true, lockPullRequestsPin(pull.distance(PullSource.Scroll), 90f))
+        assertEquals(0f, pull.ended(PullSource.Scroll).visible, 0f)
+    }
+
+    @Test fun endingTheScrollDoesNotEraseADirectGesture() {
+        val pull = LockPull().moved(PullSource.Direct, -120f, 90f)
+            .moved(PullSource.Scroll, -20f, 90f).ended(PullSource.Scroll)
+        assertEquals(-120f, pull.direct, 0f)
+        assertEquals(0f, pull.scroll, 0f)
+        assertEquals(true, lockPullRequestsPin(pull.distance(PullSource.Direct), 90f))
+        assertEquals(0f, pull.ended(PullSource.Direct).visible, 0f)
+    }
+
     private val names = mapOf("chat" to "Chat", "phone" to "Phone", "shop" to "Shop", "com.goreecloud.notify" to "Notify", "sync" to "Sync", "clock" to "Clock")
     private val titles = mapOf("r1" to "Robin", "r2" to "Robin", "s" to "Sam", "shop" to "Your secret order", "n" to "Server is down", "q" to "Copied", "t" to "Tea")
     private val robin1 = Note("r1", "chat", conversation = true, rank = 1)

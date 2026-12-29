@@ -19,6 +19,22 @@ internal fun lockLift(current: Float, by: Float, limit: Float): Float =
 /** A release may ask Android for the PIN; it cannot unlock the phone itself. */
 internal fun lockPullRequestsPin(current: Float, limit: Float): Boolean = current < -limit
 
+internal enum class PullSource { Direct, Scroll }
+
+/**
+ * The parent drag and the middle scroll's edge are separate gesture paths.
+ * When one takes the gesture and cancels the other, its distance survives.
+ */
+internal data class LockPull(val direct: Float = 0f, val scroll: Float = 0f) {
+    fun distance(source: PullSource): Float = if (source == PullSource.Direct) direct else scroll
+    val visible: Float get() = minOf(direct, scroll)
+    fun moved(source: PullSource, by: Float, limit: Float): LockPull =
+        if (source == PullSource.Direct) copy(direct = lockLift(direct, by, limit))
+        else copy(scroll = lockLift(scroll, by, limit))
+    fun ended(source: PullSource): LockPull =
+        if (source == PullSource.Direct) copy(direct = 0f) else copy(scroll = 0f)
+}
+
 /** What a stranger may see on the lock page. */
 internal enum class Secrecy { Nothing, OnlyApps, Names }
 
