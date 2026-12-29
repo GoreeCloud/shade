@@ -16,6 +16,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
  */
 class LockGate : ComponentActivity() {
     private var asked = false
+    private var resumed = false
+    private val focusDeadline = Runnable {
+        if (resumed && !asked) {
+            lockProof("gate focus timeout")
+            finish()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -28,10 +35,36 @@ class LockGate : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lockProof("gate resumed")
+        resumed = true
         open = true
         arrived?.invoke()
-        if (asked) return
+        if (!asked) {
+            // When returning from Android's power menu, onResume may precede the
+            // lock activity's window taking focus. Ask only after the handoff.
+            window.decorView.removeCallbacks(focusDeadline)
+            window.decorView.postDelayed(focusDeadline, 3000)
+            requestIfReady()
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        lockProof("gate focus=$hasFocus")
+        if (hasFocus) requestIfReady()
+    }
+
+    override fun onPause() {
+        resumed = false
+        window.decorView.removeCallbacks(focusDeadline)
+        lockProof("gate paused")
+        super.onPause()
+    }
+
+    private fun requestIfReady() {
+        if (!resumed || asked || isFinishing || !hasWindowFocus()) return
         asked = true
+        window.decorView.removeCallbacks(focusDeadline)
+        lockProof("gate asks Android")
         getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
             override fun onDismissSucceeded() {
                 lockProof("gate succeeded")
@@ -45,10 +78,10 @@ class LockGate : ComponentActivity() {
     }
 
     /** The screen went off or something else came to the front. The next try starts again from the lock page. */
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) finish() }
+    override fun onStop() { super.onStop(); lockProof("gate stopped"); if (!isChangingConfigurations) finish() }
 
-    override fun finish() { super.finish(); overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0); left() }
-    override fun onDestroy() { super.onDestroy(); left() }
+    override fun finish() { window.decorView.removeCallbacks(focusDeadline); super.finish(); overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0); left() }
+    override fun onDestroy() { window.decorView.removeCallbacks(focusDeadline); super.onDestroy(); left() }
     private fun left() { if (open) { open = false; gone?.invoke() } }
 
     internal companion object {
