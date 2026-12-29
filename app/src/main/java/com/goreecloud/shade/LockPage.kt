@@ -2,7 +2,7 @@
 package com.goreecloud.shade
 
 import android.text.format.DateFormat
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,22 +61,44 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
     val night = isSystemInDarkTheme()
     val calm = remember { calm(context) }
     val scope = rememberCoroutineScope()
-    val lifted = remember { Animatable(0f) }
+    var pulled by remember { mutableFloatStateOf(0f) }
+    var returning by remember { mutableFloatStateOf(0f) }
+    var settling by remember { mutableStateOf<Job?>(null) }
+    val currentActions by rememberUpdatedState(actions)
     val limit = with(LocalDensity.current) { 90.dp.toPx() }
     val name = stringResource(R.string.lock_page)
     val unlock = stringResource(R.string.swipe_up)
     val phone by device.state.collectAsStateWithLifecycle()
-    // The middle part scrolls only when it is too long. At its end a further pull up unlocks too.
+    // Drag deltas are accumulated synchronously on the UI thread. If every
+    // delta launches an animation, the release can observe an old position.
+    fun move(by: Float) {
+        settling?.cancel()
+        returning = 0f
+        pulled = lockLift(pulled, by, limit)
+    }
+    fun release(ask: Boolean) {
+        // Reset the decision state before any asynchronous animation or request.
+        // A second release cannot reuse the distance of the previous gesture.
+        if (ask && pulled == 0f && settling?.isActive == true) return
+        val distance = pulled
+        pulled = 0f
+        settling?.cancel()
+        returning = if (ask && !calm) distance else 0f
+        if (ask && lockPullRequestsPin(distance, limit)) currentActions.unlock(null)
+        if (returning != 0f) settling = scope.launch {
+            animate(returning, 0f, animationSpec = tween(260)) { value, _ -> returning = value }
+        }
+    }
+    // The middle part scrolls only when it is too long. At its end a further pull up asks for Android's lock too.
     val list = rememberScrollState()
-    val further = remember {
+    val further = remember(limit, calm) {
         object : NestedScrollConnection {
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y != 0f && (available.y < 0 || lifted.value < 0)) scope.launch { lifted.snapTo((lifted.value + available.y).coerceIn(-3 * limit, 0f)) }
+                if (source == NestedScrollSource.UserInput && available.y != 0f && (available.y < 0 || pulled < 0)) move(available.y)
                 return Offset.Zero
             }
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (lifted.value < -limit) actions.unlock(null)
-                lifted.animateTo(0f, tween(if (calm) 0 else 260))
+                release(true)
                 return Velocity.Zero
             }
         }
@@ -85,15 +108,15 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             Box(
                 Modifier.fillMaxSize().semantics { paneTitle = name; onClick(unlock) { actions.unlock(null); true } }
-                    .pointerInput(Unit) {
+                    .pointerInput(limit, calm) {
                         detectVerticalDragGestures(
-                            onDragEnd = { if (lifted.value < -limit) actions.unlock(null); scope.launch { if (calm) lifted.snapTo(0f) else lifted.animateTo(0f, tween(260)) } },
-                            onDragCancel = { scope.launch { lifted.snapTo(0f) } },
-                        ) { _, by -> scope.launch { lifted.snapTo((lifted.value + by).coerceIn(-3 * limit, 0f)) } }
+                            onDragEnd = { release(true) },
+                            onDragCancel = { release(false) },
+                        ) { _, by -> move(by) }
                     },
             ) {
                 LockPicture(night, moon = phone.song == null)
-                Column(Modifier.fillMaxSize().graphicsLayer { translationY = lifted.value * .5f; alpha = 1f + lifted.value / (4 * limit) }.navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxSize().graphicsLayer { val lift = pulled + returning; translationY = lift * .5f; alpha = 1f + lift / (4 * limit) }.navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                     val density = LocalDensity.current
                     val (start, end) = with(density) { ends(LocalConfiguration.current.screenWidthDp.dp.roundToPx(), holes.value, 20.dp.roundToPx(), 8.dp.roundToPx()).let { it.first.toDp() to it.second.toDp() } }
                     Row(Modifier.fillMaxWidth().height(with(density) { barHeight.toDp() }.coerceAtLeast(40.dp)).padding(start = start, end = end), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {

@@ -25,6 +25,20 @@ class LockPartsTest {
         assertNull(lockIsOnTop("", lock)); assertNull(lockIsOnTop(policy(true, false), "")); assertNull(lockIsOnTop(policy(true, false), front("null")))
     }
 
+    @Test fun rapidSmallDeltasAccumulateBeforeRelease() {
+        var pull = 0f
+        repeat(12) { pull = lockLift(pull, -10f, 90f) }
+        assertEquals(-120f, pull, 0f)
+        assertEquals(true, lockPullRequestsPin(pull, 90f))
+    }
+
+    @Test fun shortOrReversedPullDoesNotAskForPin() {
+        assertEquals(false, lockPullRequestsPin(lockLift(0f, -90f, 90f), 90f))
+        assertEquals(false, lockPullRequestsPin(lockLift(-120f, 45f, 90f), 90f))
+        assertEquals(0f, lockLift(-20f, 40f, 90f), 0f)
+        assertEquals(-270f, lockLift(0f, -1000f, 90f), 0f)
+    }
+
     private val names = mapOf("chat" to "Chat", "phone" to "Phone", "shop" to "Shop", "com.goreecloud.notify" to "Notify", "sync" to "Sync", "clock" to "Clock")
     private val titles = mapOf("r1" to "Robin", "r2" to "Robin", "s" to "Sam", "shop" to "Your secret order", "n" to "Server is down", "q" to "Copied", "t" to "Tea")
     private val robin1 = Note("r1", "chat", conversation = true, rank = 1)

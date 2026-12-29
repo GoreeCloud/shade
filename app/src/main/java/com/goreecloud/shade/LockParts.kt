@@ -12,6 +12,13 @@ internal fun lockIsOnTop(policy: String, displays: String): Boolean? {
     return showing == "showing=true" && covered == "occluded=false" && front.endsWith(" NotificationShade}")
 }
 
+/** Accumulate only the signed vertical pull left over after scrolling, bounded for animation. */
+internal fun lockLift(current: Float, by: Float, limit: Float): Float =
+    (current + by).coerceIn(-3 * limit, 0f)
+
+/** A release may ask Android for the PIN; it cannot unlock the phone itself. */
+internal fun lockPullRequestsPin(current: Float, limit: Float): Boolean = current < -limit
+
 /** What a stranger may see on the lock page. */
 internal enum class Secrecy { Nothing, OnlyApps, Names }
 
