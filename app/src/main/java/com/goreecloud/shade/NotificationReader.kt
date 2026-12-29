@@ -68,6 +68,7 @@ class NotificationReader : NotificationListenerService() {
             val down = clock && n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
             val kind = when {
                 n.category == Notification.CATEGORY_CALL && sbn.isOngoing -> Kind.Call
+                n.category == Notification.CATEGORY_MISSED_CALL -> Kind.Missed
                 own && n.category == Notification.CATEGORY_ERROR -> Kind.Trouble
                 down -> Kind.Timer
                 else -> Kind.Plain
@@ -77,6 +78,8 @@ class NotificationReader : NotificationListenerService() {
                 conversation = messages || rank.isConversation || n.category in PEOPLE,
                 silent = rank.importance <= NotificationManager.IMPORTANCE_LOW, media = n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
                 time = sbn.postTime, rank = rank.rank, kind = kind, moment = n.`when`.takeIf { clock && it > 0 },
+                // Minus 1000 means that the person chose nothing special for this app.
+                hidden = (rank.lockscreenVisibilityOverride.takeIf { it != -1000 } ?: n.visibility) == Notification.VISIBILITY_SECRET,
             )
             // An app may draw its notification itself and leave out the words. It is shown with the app's name. Only an empty cover of a group stays away.
             Entry(note, sbn, this).takeIf { !note.summary || note.media || it.title.isNotEmpty() || it.text.isNotEmpty() }

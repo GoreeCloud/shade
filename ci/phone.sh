@@ -99,8 +99,40 @@ was=$(light); sh input swipe 420 40 900 44 500; sleep 1; ok "a slide makes the s
 sh "input swipe 420 40 900 44 3000 & sleep 2; screencap -p /data/local/tmp/s.png; wait"; timeout 30 "${A[@]}" pull /data/local/tmp/s.png "$OUT/28-slide.png" >/dev/null
 sh "settings put system screen_brightness 120; svc power stayon false; input tap 700 40 & sleep 0.15; input tap 700 40"; sleep 3
 ok "two taps lock the phone" "$(sh dumpsys power | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | tr -d '\r' | grep -cE 'Asleep|Dozing')" 1
-sh "locksettings set-pin 1234; input keyevent WAKEUP; sleep 1; input keyevent SLEEP"; sleep 3; sh input keyevent WAKEUP; sleep 3; cap 29-lock-screen 1; ok "on the lock screen Android's bar is there" "$(hidden)" ""
-sh "wm dismiss-keyguard"; sleep 2; sh "input text 1234; input keyevent ENTER"; sleep 4; sh "locksettings clear --old 1234; svc power stayon true"; sleep 2; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
+# ---- The lock page ----
+paged() { sh "dumpsys window windows" | grep -cE 'Window #[0-9]+.* Shade lock page}'; }
+shut() { sh dumpsys trust | grep -m1 -oE 'deviceLocked=[0-9]' | tr -d '\r'; }
+lock() { sh "svc power stayon false; input keyevent WAKEUP; sleep 1; input keyevent SLEEP"; sleep 6; }
+sh "locksettings set-pin 1234"; sh "am broadcast -n $K/.Samples" >/dev/null; sleep 2; lock
+ok "the page waits before the screen is on" "$(paged)" 1
+# Android switches a locked screen off after ten seconds, so it has to stay on for the test.
+wake() { sh "svc power stayon true; input keyevent WAKEUP"; sleep 3; }
+wake; cap 29-lock-page 1; ok "the lock page is there" "$(paged)" 1; ok "Android's bar is behind it" "$(hidden)" ""
+sh "cmd uimode night yes" >/dev/null; cap 29-lock-night 4; sh "cmd uimode night no" >/dev/null; sleep 2
+sh "am start -n $K/.SamplePage --activity-clear-task --es kind over-lock" >/dev/null; sleep 3; ok "a call may lie in front of it" "$(paged)" 0; cap 29-over-lock; sh input keyevent BACK; sleep 4; ok "then the page is back" "$(paged)" 1
+sh "settings put global power_button_long_press 1; input keyevent --longpress POWER"; sleep 3; cap 29-power-menu; ok "the power menu may too" "$(paged)" 0; sh input keyevent BACK; sleep 4; ok "and the page comes back again" "$(paged)" 1
+sh input swipe 540 1900 540 1000 250; sleep 4; cap 29-pin; echo "Normal swipe proof:"; sh logcat -d -s ShadeLockProof:I | tail -80; ok "a swipe up asks for the PIN" "$(paged)" 0; ok "the PIN page is there" "$(sh dumpsys window policy | grep -cE "^ +occluded=true")" 1; ok "and opens nothing" "$(shut)" deviceLocked=1
+sh "input text 9999; input keyevent ENTER"; sleep 3; ok "a wrong PIN stays out" "$(shut)" deviceLocked=1
+sh input keyevent BACK; sleep 1; sh input keyevent BACK; sleep 4; cap 29-again; ok "back leads to the page" "$(paged)" 1
+sh "settings put system font_scale 2.0"; sleep 4; cap 29-large-letters 2; sh input swipe 540 1700 540 500 250; sleep 1; sh input swipe 540 1700 540 500 250; sleep 4; echo "Large-text swipe proof:"; sh logcat -d -s ShadeLockProof:I | tail -80; ok "a swipe up works with large letters too" "$(paged)" 0; ok "large letters still show Android’s PIN page" "$(sh dumpsys window policy | grep -cE "^ +occluded=true")" 1; ok "large letters do not unlock the phone" "$(shut)" deviceLocked=1; sh input keyevent BACK; sh "settings put system font_scale 1.0"; sleep 5
+sh input tap 160 2210; sleep 3; echo "flashlight and corner: $(paged)"; sh input tap 920 2210; sleep 6; cap 29-camera; ok "the camera opens in front" "$(paged)" 0; ok "without unlocking" "$(shut)" deviceLocked=1
+sh input keyevent HOME; sleep 1; lock; wake
+sh input swipe 540 1900 540 1000 250; sleep 4; sh "input text 1234; input keyevent ENTER"; sleep 5; ok "the right PIN opens" "$(shut)" deviceLocked=0; ok "the page is away" "$(paged)" 0; ok "after unlocking the bar is back" "$(hidden)" what1=0x4930000
+# A finger, when this emulator can learn one. The page must not keep Android from listening.
+sh "am start -a android.settings.FINGERPRINT_ENROLL" >/dev/null; sleep 5; sh "input text 1234; input keyevent ENTER"; sleep 4
+for _ in $(seq 1 14); do
+  sh "uiautomator dump /data/local/tmp/u.xml" >/dev/null; at=$(sh cat /data/local/tmp/u.xml | tr '>' '\n' | grep -iE 'text="(I agree|Agree|More|Next|Start|Continue|Done)"' | head -1 | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
+  if [ -n "$at" ]; then set -- $at; sh input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; fi
+  for _ in 1 2 3; do timeout 10 "${A[@]}" emu finger touch 1 >/dev/null 2>&1; sleep 1; timeout 10 "${A[@]}" emu finger remove >/dev/null 2>&1; sleep 1; done
+done
+cap 29-finger-learned; fingers=$(sh dumpsys fingerprint | grep -oE '"count":[0-9]+' | head -1 | tr -dc 0-9); echo "fingers learned: ${fingers:-none}"
+sh "settings put secure enabled_accessibility_services $K/$K.ShadeService"; sh input keyevent HOME; sleep 3
+if [ "${fingers:-0}" -gt 0 ]; then
+  lock; wake; ok "the page is there for the finger" "$(paged)" 1; echo "listening: $(sh dumpsys fingerprint | grep -i 'current operation' | head -1)"
+  timeout 10 "${A[@]}" emu finger touch 1 >/dev/null; sleep 4; timeout 10 "${A[@]}" emu finger remove >/dev/null; ok "a finger opens the phone" "$(shut)" deviceLocked=0; ok "and the page goes" "$(paged)" 0
+  sh "wm dismiss-keyguard"; sleep 2; sh "input text 1234; input keyevent ENTER"; sleep 3
+fi
+sh "locksettings clear --old 1234; svc power stayon true; am broadcast -n $K/.Samples --ez clear true" >/dev/null; sleep 2
 sh input keyevent HOME; cap 30-home 3
 sh "cmd overlay disable com.android.internal.display.cutout.emulation.corner"; sleep 4
 before=$(alive); sh kill -9 "$before"; sleep 15; after=$(alive)

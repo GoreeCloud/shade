@@ -20,7 +20,9 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.AlarmClock
+import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.TelephonyManager
 import kotlin.math.roundToInt
@@ -32,7 +34,8 @@ internal data class Phone(
     val rotate: Boolean = false, val alarm: Long? = null, val airplane: Boolean = false, val dark: Boolean = false, val saver: Boolean = false,
     val vpn: Boolean = false, val brightness: Float = 0f, val volume: Float = 0f, val battery: Int = 0, val song: Song? = null,
 )
-internal data class Song(val title: String, val artist: String, val app: String, val playing: Boolean)
+/** [share] is how much of it has played, from 0 to 1. Null when the player does not say. */
+internal data class Song(val title: String, val artist: String, val app: String, val playing: Boolean, val share: Float? = null)
 
 /** Reads and changes the phone. Every call may be refused by Android: then it returns false and the shade opens Android's page. */
 @SuppressLint("MissingPermission")
@@ -90,8 +93,23 @@ internal class Device(private val context: Context) {
     private fun song(): Song? = player()?.let { p ->
         val m = p.metadata
         val title = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().take(200)
-        if (title.isBlank()) null else Song(title, m?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty().take(200), p.packageName, p.playbackState?.state == PlaybackState.STATE_PLAYING)
+        if (title.isBlank()) null else Song(title, m?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty().take(200), p.packageName, p.playbackState?.state == PlaybackState.STATE_PLAYING, played(p.playbackState, m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L))
     }
+
+    private fun played(state: PlaybackState?, long: Long): Float? {
+        if (state == null || long <= 0 || state.position < 0) return null
+        val since = if (state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * state.playbackSpeed).toLong() else 0L
+        return ((state.position + since).toFloat() / long).coerceIn(0f, 1f)
+    }
+
+    /** What the person chose in Android for notifications on the lock screen. */
+    fun secrecy(): Secrecy {
+        fun secure(name: String) = Settings.Secure.getInt(context.contentResolver, name, 1)
+        return if (secure("lock_screen_show_notifications") == 0) Secrecy.Nothing else if (secure("lock_screen_allow_private_notifications") == 0) Secrecy.OnlyApps else Secrecy.Names
+    }
+
+    /** The camera that Android allows without unlocking. It cannot show older pictures. */
+    fun camera(): Boolean = safe(false) { context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }
 
     /** Opens the player itself. */
     fun openPlayer(): Boolean {
@@ -100,6 +118,7 @@ internal class Device(private val context: Context) {
             safe(false) { context.packageManager.getLaunchIntentForPackage(player.packageName)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } == true }
     }
 
+    val awake get() = context.getSystemService(PowerManager::class.java).isInteractive
     fun brightnessNow() = brightnessToHand(system(Settings.System.SCREEN_BRIGHTNESS, 128))
 
     private fun player(): MediaController? = safe(null) {

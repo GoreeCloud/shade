@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Shade</string>
-    <string name="service_summary">Your own notification shade and status bar</string>
-    <string name="service_description">Pull down from the top edge to see your notifications and buttons. The status bar is yours too: slide along it for the brightness, tap it twice to lock the phone. Shade does not read what is on your screen. Switch it off here at any time, and Android’s own shade and status bar come back.</string>
+    <string name="service_summary">Your own notification shade, status bar and lock screen</string>
+    <string name="service_description">Pull down from the top edge to see your notifications and buttons. The status bar is yours too: slide along it for the brightness, tap it twice to lock the phone. Your lock screen lies in front of Android’s, and only Android can unlock. Shade does not read what is on your screen. Switch it off here at any time, and Android’s own shade, status bar and lock screen come back.</string>
     <string name="shade">Shade is open</string>
     <string name="people">People</string>
     <string name="goreecloud">GoreeCloud</string>
@@ -58,7 +58,21 @@
     <string name="this_phone">On this phone</string>
     <string name="full_at">Full at %1$s</string>
     <string name="charging">Charging</string>
-    <string name="percent">%1$d percent</string>
+    <string name="percent">%1$d%%</string>
+    <string name="lock_page">Locked</string>
+    <string name="swipe_up">Swipe up to unlock</string>
+    <string name="alarm_at">Alarm at %1$s</string>
+    <string name="one_message">1 new message</string>
+    <string name="messages">%1$d new messages</string>
+    <string name="missed_call">Missed call</string>
+    <string name="missed_calls">%1$d missed calls</string>
+    <string name="one_new">1 new notification</string>
+    <string name="many_new">%1$d new notifications</string>
+    <string name="more_waiting">%1$d more</string>
+    <string name="timer">Timer</string>
+    <string name="timer_with">%1$s, %2$s</string>
+    <string name="camera">Camera</string>
+    <string name="flashlight">Flashlight</string>
     <string name="status_bar">Status bar</string>
     <string name="battery">Battery %1$d percent</string>
     <string name="state">%1$s, %2$s</string>

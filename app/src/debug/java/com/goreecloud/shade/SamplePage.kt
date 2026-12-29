@@ -17,6 +17,8 @@ class SamplePage : Activity() {
         setContentView(View(this).apply { setBackgroundColor(if (light) Color.rgb(251, 249, 255) else Color.rgb(16, 13, 46)) })
         val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
         window.insetsController?.setSystemBarsAppearance(if (light) bars else 0, bars)
+        // Like a call that comes in while the phone is locked
+        if (kind == "over-lock") setShowWhenLocked(true)
         if (kind == "full") window.insetsController?.hide(WindowInsets.Type.systemBars())
     }
 }

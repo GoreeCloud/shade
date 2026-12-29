@@ -2,7 +2,7 @@
 package com.goreecloud.shade
 
 /** What a notification is about, when it deserves a place in the status bar. */
-internal enum class Kind { Plain, Call, Trouble, Timer }
+internal enum class Kind { Plain, Call, Missed, Trouble, Timer }
 
 /** One notification, without anything that Android needs to draw it. This part can be tested without a phone. */
 internal data class Note(
@@ -18,6 +18,8 @@ internal data class Note(
     val kind: Kind = Kind.Plain,
     /** When a call began or when a timer ends. */
     val moment: Long? = null,
+    /** The person or the app wants it kept away from the lock page. */
+    val hidden: Boolean = false,
 )
 
 internal data class Sorted(val people: List<Note>, val own: List<Note>, val more: List<Note>, val quiet: List<Note>) {
