@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -149,19 +150,31 @@ class ShadeService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         if (page != null) return
         readHoles()
         val view = object : AbstractComposeView(this) {
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> lockProof("page touch down")
+                    MotionEvent.ACTION_UP -> lockProof("page touch up")
+                    MotionEvent.ACTION_CANCEL -> lockProof("page touch cancelled")
+                }
+                return super.dispatchTouchEvent(event)
+            }
             @Composable override fun Content() = LockPage(device, bar, holes, barHeight(), object : LockActions {
-                override fun unlock(key: String?) { if (!LockGate.start(this@ShadeService, key)) removePage() }
+                override fun unlock(key: String?) {
+                    val started = LockGate.start(this@ShadeService, key)
+                    lockProof("gate start=$started")
+                    if (!started) removePage()
+                }
                 override fun camera() { awayUntil = SystemClock.elapsedRealtime() + 2500; if (device.camera()) removePage() else awayUntil = 0 }
             })
         }
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
         runCatching { windows.addView(view, place(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE).apply { title = "Shade lock page" }) }
-            .onSuccess { page = view; scope.launch { readBar() } }
+            .onSuccess { page = view; lockProof("page added"); scope.launch { readBar() } }
             .onFailure { Log.w(TAG, "no place for the lock page: ${it.javaClass.simpleName}") }
     }
 
-    private fun removePage() { page?.let { runCatching { windows.removeViewImmediate(it) } }; page = null }
+    private fun removePage() { page?.let { lockProof("page removed"); runCatching { windows.removeViewImmediate(it) } }; page = null }
 
     private suspend fun readBar() {
         val new = withContext(Dispatchers.Default) { device.forBar() }

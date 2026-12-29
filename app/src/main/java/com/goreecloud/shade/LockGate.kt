@@ -27,18 +27,20 @@ class LockGate : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        lockProof("gate resumed")
         open = true
         arrived?.invoke()
         if (asked) return
         asked = true
         getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
             override fun onDismissSucceeded() {
+                lockProof("gate succeeded")
                 val key = intent.getStringExtra(KEY)
                 NotificationReader.entries.value.firstOrNull { it.note.key == key }?.let { NotificationReader.send(it.source.notification.contentIntent, this@LockGate) }
                 finish()
             }
-            override fun onDismissCancelled() = finish()
-            override fun onDismissError() = finish()
+            override fun onDismissCancelled() { lockProof("gate cancelled"); finish() }
+            override fun onDismissError() { lockProof("gate error"); finish() }
         })
     }
 

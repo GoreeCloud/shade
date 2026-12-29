@@ -80,11 +80,13 @@ internal fun LockPage(device: Device, bar: State<BarState>, holes: State<List<In
         // Only end the gesture path that owns this callback. In particular,
         // cancellation of the parent must not erase the scroll's overshoot.
         val distance = pull.distance(source)
+        val requestsPin = ask && lockPullRequestsPin(distance, limit)
+        lockProof("gesture ${source.name}: release=$ask threshold=$requestsPin moved=${distance != 0f}")
         pull = pull.ended(source)
         if (distance == 0f) return
         settling?.cancel()
         returning = if (ask && !calm && pull.visible == 0f) distance else 0f
-        if (ask && lockPullRequestsPin(distance, limit)) {
+        if (requestsPin) {
             pull = LockPull()
             currentActions.unlock(null)
         }
